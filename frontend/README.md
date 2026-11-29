@@ -17,7 +17,7 @@ flutter pub get
 flutter test
 ```
 
-66 test: trợ năng tự động (nhãn TalkBack, vùng chạm, tương phản) trên mọi màn hình; cách thao tác chạm nghe / chạm hai lần / rê ngón / nhường TalkBack; không tràn chữ khi phóng chữ 200% và màn hình 360×640; đọc phản hồi thật của backend (`test/fixtures/`) và 4 ví dụ của hợp đồng AI v0.1 (`test/fixtures/contract_v01/`).
+109 test (3 test cần máy chủ thật bỏ qua khi chạy `--exclude-tags live`): hướng dẫn căn chỉnh khi ngắm (`framing_guide_test.dart`); trợ năng tự động (nhãn TalkBack, vùng chạm, tương phản) trên mọi màn hình; cách thao tác chạm nghe / chạm hai lần / rê ngón / nhường TalkBack; không tràn chữ khi phóng chữ 200% và màn hình 360×640; đọc phản hồi thật của backend (`test/fixtures/`) và 4 ví dụ của hợp đồng AI v0.1 (`test/fixtures/contract_v01/`).
 
 ## Kiểm môi trường và dựng APK cho điện thoại
 
@@ -77,6 +77,7 @@ lib/
   api/                      gọi máy chủ (describe, ask, health), chế độ demo, kiểu dữ liệu
   reader/
     reader_controller.dart  luồng chụp → gửi → đọc từng câu → hỏi tiếp; không phụ thuộc giao diện
+    framing_guide.dart      hướng dẫn căn chỉnh khi ngắm: đo sáng/nét/nghiêng, chống nhắc lặp (thuần Dart)
   library/library_data.dart sách cho Thư viện (hiện là bản mẫu trong assets/library/)
   services/
     capture_source.dart     camera trong app + chọn ảnh

@@ -2,7 +2,7 @@
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
-Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh): 106 test đạt.
+Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt.
 
 ## A. Máy tự kiểm — chạy `flutter test`
 
@@ -20,6 +20,7 @@ Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/fr
 | A10 | Rê ngón tay đọc tên từng nút, không dùng nút | "rê ngón tay qua ba nút…" | Đạt |
 | A11 | TalkBack bật thì app nhường, không tự đọc tên nút | "TalkBack bật thì app nhường…" | Đạt |
 | A13 | Hướng dẫn căn chỉnh: tối / nghiêng / rung có lời nhắc; sẵn sàng chỉ phát âm báo; không nhắc lặp; không tự chụp; xem kết quả hoặc mở màn hình khác thì tắt; TalkBack bật thì không chen giọng; tắt được trong Cài đặt; camera không stream được thì tự tắt | `framing_guide_test.dart`; nhóm "căn chỉnh khi ngắm" trong `widget_test.dart` | Đạt |
+| A14 | Gợi ý cách hỏi sau mô tả đầu (ba lần đầu); hỏi tiếp ngay trong màn hình Hỏi; không nghe rõ thì thử lại được | "gợi ý cách hỏi…" trong `reader_controller_test.dart`; "UI-43…", "không nghe rõ…" | Đạt |
 | A12 | Bản release mở được (không treo ở màn hình chờ) | `tool/kiem_va_build.ps1 -CaiLenMay` rồi mở app trên máy ảo | Đạt (18/11, sau khi thêm `android/app/proguard-rules.pro`) |
 
 ## B. Kiểm tay trên điện thoại thật — làm trước mỗi buổi demo

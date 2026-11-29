@@ -6,6 +6,7 @@ import 'package:sgbe/api/api_client.dart';
 import 'package:sgbe/api/models.dart';
 import 'package:sgbe/library/library_data.dart';
 import 'package:sgbe/reader/framing_guide.dart';
+import 'package:sgbe/reader/reader_controller.dart';
 import 'package:sgbe/services/capture_source.dart';
 import 'package:sgbe/services/earcons.dart';
 import 'package:sgbe/services/motion_sensor.dart';
@@ -303,3 +304,11 @@ LumaFrame _lumaFrame(int Function(int x, int y) pixel) {
   return LumaFrame(bytes: b, width: w, height: h, rowStride: w);
 }
 
+/// Hint counter trong bộ nhớ.
+class MemoryHints implements HintCounter {
+  @override
+  int askHintCount = 0;
+
+  @override
+  Future<void> setAskHintCount(int v) async => askHintCount = v;
+}

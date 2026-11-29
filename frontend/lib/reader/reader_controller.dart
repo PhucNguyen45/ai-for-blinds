@@ -15,6 +15,12 @@ List<String> splitSentences(String text) => [
     if (s.trim().isNotEmpty) s.trim(),
 ];
 
+/// Đếm số lần đã nghe gợi ý cách hỏi (lưu trong Cài đặt), để chỉ nhắc vài lần đầu.
+abstract class HintCounter {
+  int get askHintCount;
+  Future<void> setAskHintCount(int v);
+}
+
 /// Luồng chính của app: chụp → gửi → nghe, rồi hỏi tiếp trên cùng trang.
 ///
 /// Không phụ thuộc Flutter UI hay camera, nên test được bằng đồ giả.
@@ -24,6 +30,7 @@ class ReaderController extends ChangeNotifier {
     required this.speaker,
     required this.earcons,
     String Function()? pageType,
+    this.hints,
     this.waitingInterval = const Duration(seconds: 3),
     this.stillWorkingAfter = const Duration(seconds: 20),
   }) : _pageType = pageType ?? (() => 'auto');
@@ -39,6 +46,12 @@ class ReaderController extends ChangeNotifier {
   final EarconPlayer earcons;
   final Duration waitingInterval;
   final Duration stillWorkingAfter;
+
+  /// `null`: không nhắc cách hỏi (test cũ, hoặc không lưu được).
+  final HintCounter? hints;
+
+  /// Gợi ý "chạm hai lần nút Hỏi" chỉ nói ở bấy nhiêu lần đầu.
+  static const askHintTimes = 3;
 
   ReaderStatus _status = ReaderStatus.idle;
   ReaderStatus get status => _status;
@@ -121,10 +134,19 @@ class ReaderController extends ChangeNotifier {
         _pageText = _spokenFor(value);
         _pageSentences = splitSentences(_pageText);
         await earcons.play(Earcon.done);
-        await readText(_pageText, id: pageId);
+        final heard = await readText(_pageText, id: pageId);
+        if (heard && value.canAsk) await _hintAsk();
       case ApiFail(:final message):
         await fail(message);
     }
+  }
+
+  /// Đọc xong mô tả đầu: nhắc cách hỏi chi tiết, chỉ ở vài lần đầu.
+  Future<void> _hintAsk() async {
+    final h = hints;
+    if (h == null || h.askHintCount >= askHintTimes) return;
+    await h.setAskHintCount(h.askHintCount + 1);
+    await speaker.speak(S.askHint);
   }
 
   /// Câu đọc cho một kết quả mô tả:
@@ -141,11 +163,12 @@ class ReaderController extends ChangeNotifier {
   }
 
   /// Hỏi tiếp về trang vừa chụp, gửi kèm các lượt hỏi trước (hợp đồng API v1 `/v1/ask`).
-  Future<void> ask(String question) async {
+  /// Trả về `true` nếu đã đọc hết câu trả lời (không bị chạm ngắt, không lỗi).
+  Future<bool> ask(String question) async {
     final last = _last;
-    if (last == null) return warn(S.askNeedPage);
-    if (!last.canAsk) return warn(S.askCannot);
-    if (busy) return announce(S.working);
+    if (last == null) return _no(warn(S.askNeedPage));
+    if (!last.canAsk) return _no(warn(S.askCannot));
+    if (busy) return _no(announce(S.working));
 
     _pendingQuestion = question;
     _stopReadingState();
@@ -158,16 +181,23 @@ class ReaderController extends ChangeNotifier {
       case ApiOk(:final value):
         _turns.add(AskTurn(question, value.answer));
         await earcons.play(Earcon.done);
-        await readText(value.answer, id: answerId);
+        return readText(value.answer, id: answerId);
       case ApiFail(:final message):
         await fail(message, scope: answerId);
+        return false;
     }
+  }
+
+  static Future<bool> _no(Future<void> f) async {
+    await f;
+    return false;
   }
 
   /// Đọc một đoạn theo từng câu; màn hình tô vàng câu [sentenceIndex].
   /// Chạm bất kỳ (hoặc câu nói khác chen vào) thì dừng ngay.
   /// [intro] (vd "Trang 42.") được đọc trước, không tô vàng.
-  Future<void> readText(String text, {required String id, String? intro}) async {
+  /// Trả về `true` nếu đọc hết, `false` nếu bị ngắt giữa chừng.
+  Future<bool> readText(String text, {required String id, String? intro}) async {
     final token = ++_speechToken;
     final sentences = splitSentences(text);
     _readingId = id;
@@ -175,17 +205,18 @@ class ReaderController extends ChangeNotifier {
     _setStatus(ReaderStatus.speaking, force: true);
     if (intro != null) {
       await speaker.speak(intro);
-      if (token != _speechToken) return;
+      if (token != _speechToken) return false;
     }
     for (var i = 0; i < sentences.length; i++) {
-      if (token != _speechToken) return;
+      if (token != _speechToken) return false;
       _sentenceIndex = i;
       notifyListeners();
       await speaker.speak(sentences[i]);
     }
-    if (token != _speechToken) return;
+    if (token != _speechToken) return false;
     _sentenceIndex = -1;
     _setStatus(ReaderStatus.idle, force: true);
+    return true;
   }
 
   /// Đọc lại mô tả gần nhất.

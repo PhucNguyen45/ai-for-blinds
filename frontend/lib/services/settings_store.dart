@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../api/demo_api.dart';
 import '../library/library_data.dart';
+import '../reader/reader_controller.dart';
 
 /// Một mức tốc độ đọc chọn nhanh trong Cài đặt (thang của flutter_tts: 0,5 là bình thường).
 @immutable
@@ -14,7 +15,7 @@ class RatePreset {
 }
 
 /// Cài đặt lưu trên máy. Đổi địa chỉ máy chủ không phải build lại app.
-class SettingsStore extends ChangeNotifier implements LibraryCache {
+class SettingsStore extends ChangeNotifier implements LibraryCache, HintCounter {
   SettingsStore(this._prefs);
 
   static Future<SettingsStore> load() async => SettingsStore(await SharedPreferences.getInstance());
@@ -43,6 +44,10 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
   /// Nhắc căn chỉnh khi đang ngắm (tối, rung, nghiêng) và báo âm khi sẵn sàng.
   bool get framingGuide => _prefs.getBool('framing_guide') ?? true;
 
+  /// Đã nghe gợi ý "chạm hai lần nút Hỏi" sau mô tả trang bao nhiêu lần.
+  @override
+  int get askHintCount => _prefs.getInt('ask_hint_count') ?? 0;
+
   /// Đã nghe lời hướng dẫn lần đầu chưa.
   bool get tutorialDone => _prefs.getBool('tutorial_done') ?? false;
 
@@ -69,6 +74,9 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
   Future<void> setVibrateOn(bool v) => _set(() => _prefs.setBool('vibrate_on', v));
   Future<void> setFramingGuide(bool v) => _set(() => _prefs.setBool('framing_guide', v));
 
+  /// Không báo đổi cài đặt (không cần dựng lại giao diện).
+  @override
+  Future<void> setAskHintCount(int v) => _prefs.setInt('ask_hint_count', v);
   Future<void> setTutorialDone(bool v) => _set(() => _prefs.setBool('tutorial_done', v));
 
   /// Bản thư viện tải lần trước (JSON), để nghe khi mất mạng. Không báo đổi cài đặt.

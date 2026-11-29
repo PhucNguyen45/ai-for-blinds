@@ -45,6 +45,7 @@ class S {
   static const noCamera = 'Không tìm thấy camera. Bạn có thể chọn ảnh có sẵn trong Cài đặt.';
   static const pickCancelled = 'Đã huỷ chọn ảnh.';
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
+  static const askHint = 'Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới.';
 
   // Hướng dẫn căn chỉnh khi ngắm (sẵn sàng thì chỉ phát âm báo và rung nhẹ, không nói)
   static const framingDark = 'Tối quá, bạn bật thêm đèn.';
@@ -111,6 +112,7 @@ class S {
   static const sttPrompt = 'Mời bạn nói.';
   static const listeningShown = 'Đang nghe…';
   static const sttNoMatch = 'Mình chưa nghe rõ. Bạn bấm nút âm lượng rồi nói lại nhé.';
+  static const askFollowUp = 'Muốn hỏi tiếp, bấm nút âm lượng hoặc chạm hai lần nút Nói câu hỏi.';
   static const sttNetwork =
       'Nhận giọng nói đang cần mạng mà mạng yếu. Bạn thử lại, hoặc tải gói nhận giọng nói '
       'tiếng Việt ngoại tuyến cho điện thoại.';

@@ -42,6 +42,55 @@ void main() {
     expect(api.lastPageType, 'map');
   });
 
+  group('gợi ý cách hỏi sau mô tả đầu', () {
+    late MemoryHints hints;
+    setUp(() {
+      hints = MemoryHints();
+      c = ReaderController(api: () => api, speaker: speaker, earcons: earcons, hints: hints);
+    });
+
+    test('đọc xong mô tả: nhắc chạm hai lần nút Hỏi, chỉ ba lần đầu', () async {
+      for (var i = 0; i < ReaderController.askHintTimes; i++) {
+        await c.describe(image);
+        expect(speaker.spoken.last, S.askHint, reason: 'lần ${i + 1}');
+      }
+      expect(hints.askHintCount, ReaderController.askHintTimes);
+      await c.describe(image);
+      expect(speaker.spoken.last, 'Trang có một lược đồ.', reason: 'đã nghe đủ ba lần');
+    });
+
+    test('trang chưa hỏi được (ảnh hỏng): không nhắc', () async {
+      api.next = ApiOk(
+        DescribeResult(
+          imageId: 'x',
+          description: 'Ảnh quá tối, bạn chụp lại nhé.',
+          pageType: 'unknown',
+          unreadable: true,
+          model: 'm',
+          promptVersion: 'v',
+          latencyMs: 1,
+          cached: false,
+          status: 'unreadable',
+          canAsk: false,
+        ),
+      );
+      await c.describe(image);
+      expect(speaker.spoken, isNot(contains(S.askHint)));
+      expect(hints.askHintCount, 0);
+    });
+
+    test('đang đọc mà bị chạm ngắt: không nhắc, không tính lượt', () async {
+      api.next = FakeApi.ok(description: 'Câu một. Câu hai.');
+      speaker.hold = Completer<void>();
+      final done = c.describe(image);
+      await Future<void>.delayed(Duration.zero);
+      await c.stopSpeaking();
+      await done;
+      expect(speaker.spoken, isNot(contains(S.askHint)));
+      expect(hints.askHintCount, 0);
+    });
+  });
+
   test('có chỗ không đọc được: đọc thêm gợi ý chụp lại', () async {
     api.next = FakeApi.ok(description: 'Trang mờ.', unreadable: true);
     await c.describe(image);

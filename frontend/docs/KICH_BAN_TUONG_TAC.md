@@ -56,7 +56,7 @@ Máy chưa có giọng tiếng Việt: app nói một câu tiếng Anh hướng 
 | 2 | Bấm nút âm lượng (hoặc chạm hai lần giữa màn hình) | Màn hình nháy sáng. "Đang đọc trang, xin chờ." Ảnh vừa chụp đứng yên, vạch vàng quét dọc trang | chụp |
 | 3 | Chờ | Sau 20 giây nếu chưa xong: "Vẫn đang đọc trang này, xin chờ thêm." | chờ, mỗi 3 giây |
 | 4 | — | Thẻ kết quả hiện trong vùng chụp: ảnh nhỏ của trang, loại hình (vd "Biểu đồ cột"), mô tả. App đọc **từng câu**, câu đang đọc được tô vàng và tự cuộn theo | xong |
-| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó. | — |
+| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó. Ba lần đầu (trang hỏi được): "Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới." | — |
 
 **Hướng dẫn căn chỉnh khi ngắm** (Cài đặt → "Hướng dẫn căn chỉnh khi ngắm", mặc định bật). Chỉ chạy khi đang ở camera; app lấy khoảng 3 khung xem trước mỗi giây, đo độ sáng, độ nét (vùng giữa khung) và độ nghiêng (gia tốc kế):
 
@@ -94,12 +94,12 @@ Chạm khi app đang chờ máy chủ: "Đang đọc trang, xin chờ.", không 
 | 2 | Chạm hai lần **Hỏi** (đã chụp) | Mở màn hình Hỏi: "Hỏi về trang vừa chụp. Bấm nút âm lượng, hoặc chạm hai lần nút Nói câu hỏi…" |
 | 3 | Bấm nút âm lượng (hoặc chạm hai lần **Nói câu hỏi**, ngay trên Quay lại) | "Mời bạn nói." rồi tiếng mở micro; thẻ giữa màn hình hiện micro vàng, chữ nghe được hiện dần |
 | 4 | Nói câu hỏi, ví dụ "Hình vẽ có mấy phần?" | Ngừng nói thì app tự dừng nghe; câu hỏi hiện thành bong bóng xanh; "Đang hỏi, xin chờ." rồi đọc câu trả lời, tô vàng từng câu |
-| 5 | Muốn hỏi tiếp | Bấm nút âm lượng lần nữa; câu hỏi sau gửi kèm các lượt trước |
+| 5 | Muốn hỏi tiếp | Sau câu trả lời đầu của trang, app nhắc: "Muốn hỏi tiếp, bấm nút âm lượng hoặc chạm hai lần nút Nói câu hỏi." Bấm lần nữa (kể cả khi đang đọc câu trả lời) là hỏi tiếp ngay, không phải thoát ra; câu hỏi sau gửi kèm các lượt trước. Lịch sử giữ trong cùng trang, chụp trang mới thì xoá |
 | 6 | Chạm hai lần **Quay lại** | Về màn hình chụp: "Màn hình chụp." |
 
 - Lần đầu nghe, Android hỏi quyền micro.
 - Đang nghe mà chạm bất kỳ đâu: dừng nghe ngay (app không đọc tên nút lúc này để giọng app không lọt vào micro).
-- Không nghe rõ: "Mình chưa nghe rõ. Bạn bấm nút âm lượng rồi nói lại nhé." Mạng yếu, dịch vụ không trả lời: sau 12 giây tự dừng, thêm 8 giây thì báo lỗi mạng, không bao giờ kẹt ở "Đang nghe".
+- Không nghe rõ: "Mình chưa nghe rõ. Bạn bấm nút âm lượng rồi nói lại nhé." Vẫn ở màn hình Hỏi, bấm là nói lại được ngay. Mạng yếu, dịch vụ không trả lời: sau 12 giây tự dừng, thêm 8 giây thì báo lỗi mạng, không bao giờ kẹt ở "Đang nghe".
 - Nhận giọng nói dùng dịch vụ có sẵn của Android (Google), tiếng Việt. Có mạng là chạy; muốn chạy không cần mạng thì tải gói "Nhận dạng giọng nói ngoại tuyến" tiếng Việt trong cài đặt Google của điện thoại.
 - Máy không có dịch vụ nhận giọng nói: màn hình hiện ba câu hỏi gợi ý thay cho nút nói.
 

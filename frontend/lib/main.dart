@@ -47,6 +47,7 @@ Future<void> main() async {
     speaker: speaker,
     earcons: earcons,
     pageType: () => settings.pageType,
+    hints: settings,
   );
   final services = AppServices(
     controller: controller,

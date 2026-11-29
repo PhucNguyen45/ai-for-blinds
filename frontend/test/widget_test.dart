@@ -295,7 +295,11 @@ void main() {
       expect(speaker.spoken, contains(S.sttPrompt), reason: 'mời nói trước khi mở micro');
       expect(api.lastQuestion, FakeSpeechInput.macDinh);
       expect(api.lastAskImageId, 'b9b1d4985e464bbb');
-      expect(speaker.spoken.last, 'Trả lời.');
+      expect(
+        speaker.spoken.sublist(speaker.spoken.length - 2),
+        ['Trả lời.', S.askFollowUp],
+        reason: 'câu trả lời đầu: nhắc cách hỏi tiếp ngay tại màn hình này',
+      );
       expect(inReading(find.textContaining('Trả lời.', findRichText: true)), findsOneWidget);
       expect(find.text(FakeSpeechInput.macDinh), findsOneWidget, reason: 'câu hỏi hiện thành bong bóng');
 
@@ -306,6 +310,8 @@ void main() {
       expect(stt.listens, 2);
       expect(api.lastQuestion, 'Còn gì nữa không?');
       expect(api.lastHistory.single.question, FakeSpeechInput.macDinh, reason: 'gửi kèm lượt hỏi trước');
+      expect(speaker.spoken.last, 'Trả lời.', reason: 'chỉ nhắc cách hỏi tiếp ở câu trả lời đầu');
+      expect(speaker.spoken.where((t) => t == S.askFollowUp), hasLength(1));
 
       await doubleTap(tester, label(S.back));
       await tester.pumpAndSettle();
@@ -314,7 +320,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('không nghe rõ: báo bằng giọng nói, không gửi câu hỏi', (tester) async {
+    testWidgets('không nghe rõ: báo bằng giọng nói, không gửi câu hỏi; thử lại ngay được', (tester) async {
       await pumpApp(tester);
       await moHoi(tester);
       stt.results.add(const SttFail('7', S.sttNoMatch));
@@ -323,6 +329,13 @@ void main() {
       expect(api.lastQuestion, isNull);
       expect(speaker.spoken.last, S.sttNoMatch);
       expect(earcons.played.last, Earcon.error);
+
+      // Thử lại bằng nút âm lượng như câu báo hướng dẫn, vẫn ở màn hình Hỏi
+      bridge.keys.add('down');
+      await tester.pumpAndSettle();
+      expect(stt.listens, 2);
+      expect(api.lastQuestion, FakeSpeechInput.macDinh);
+      expect(find.text(S.askTitle), findsOneWidget);
     });
 
     testWidgets('đang nghe mà chạm bất kỳ: dừng nghe, app không đọc tên nút (để không lọt vào micro)', (tester) async {
