@@ -5,8 +5,11 @@ import 'package:camera/camera.dart' show CameraException;
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
+import '../reader/framing_guide.dart';
 import '../reader/reader_controller.dart';
 import '../services/capture_source.dart';
+import '../services/earcons.dart';
+import '../services/motion_sensor.dart';
 import '../strings.dart';
 import 'ask_screen.dart';
 import 'explore.dart';
@@ -42,6 +45,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Người dùng đã rời kết quả để chụp trang mới.
   bool _showCamera = false;
 
+  /// Hướng dẫn căn chỉnh khi ngắm (xem `reader/framing_guide.dart`).
+  final FramingGuide _guide = FramingGuide();
+  final MotionTracker _motion = MotionTracker();
+  StreamSubscription<AccelSample>? _motionSub;
+  bool _guiding = false;
+  bool _capturing = false;
+  bool _foreground = true;
+
   final _scope = GlobalKey<ExploreScopeState>();
 
   late final AnimationController _scan = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
@@ -59,14 +70,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_syncScan);
+    _c.addListener(_syncGuide);
+    _s.capture.state.addListener(_syncGuide);
+    _s.settings.addListener(_syncGuide);
     _s.capture.open();
     _listenVolumeKeys();
+    // Camera có thể đã mở sẵn (không đổi trạng thái): vẫn bật hướng dẫn sau khung hình đầu.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncGuide());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _c.removeListener(_syncScan);
+    _c.removeListener(_syncGuide);
+    _s.capture.state.removeListener(_syncGuide);
+    _s.settings.removeListener(_syncGuide);
+    _stopGuide();
     _volumeSub?.cancel();
     _s.capture.close();
     _scan.dispose();
@@ -78,9 +98,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Camera phải nhả khi app chạy nền, mở lại khi quay về (chỉ khi màn hình này đang hiện).
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _foreground = false;
+      _syncGuide();
       _s.capture.close();
     } else if (state == AppLifecycleState.resumed && (ModalRoute.of(context)?.isCurrent ?? true)) {
+      _foreground = true;
       _s.capture.open();
+    }
+  }
+
+  // ------------------------------------------------ hướng dẫn căn chỉnh khi ngắm
+
+  /// Chỉ chạy khi đang ngắm thật: bật trong Cài đặt, camera mở, màn hình chính ở trước, chưa chụp.
+  /// Màn hình con mở thì camera đóng nên hướng dẫn tự dừng.
+  void _syncGuide() {
+    final want =
+        mounted &&
+        _foreground &&
+        !_capturing &&
+        _s.settings.framingGuide &&
+        _stage == _Stage.camera &&
+        _s.capture.state.value == CameraState.ready &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (want == _guiding) return;
+    if (!want) return _stopGuide();
+    // Camera giả, hoặc máy không stream được khung xem trước: tắt êm, không nhắc gì.
+    if (!_s.capture.startFrameSampling(_onFrame, interval: FramingThresholds.sampleInterval)) return;
+    _guiding = true;
+    _motionSub = _s.motion.accelerometer.listen((a) => _motion.add(a.x, a.y, a.z), onError: (_) {});
+  }
+
+  void _stopGuide() {
+    if (!_guiding) return;
+    _guiding = false;
+    _guide.reset();
+    _motion.reset();
+    unawaited(_motionSub?.cancel());
+    _motionSub = null;
+    unawaited(_s.capture.stopFrameSampling());
+  }
+
+  void _onFrame(LumaFrame frame) {
+    if (!_guiding || !mounted) return;
+    final state = classifyFrame(frame.measure(), tiltDegrees: _motion.tiltDegrees, shaking: _motion.shaking);
+    // Không nói chồng: app đang nói (tên nút, lời chào, kết quả) hoặc đang chụp/gửi thì hoãn.
+    final canSpeak = !_capturing && _c.status == ReaderStatus.idle && !_s.caption.value.speaking;
+    final cue = _guide.update(state, DateTime.now(), canSpeak: canSpeak);
+    if (cue == null) return;
+    if (cue == FramingState.ready) {
+      unawaited(_s.earcons.play(Earcon.ready));
+      unawaited(_s.haptics.ready());
+    } else if (!MediaQuery.accessibleNavigationOf(context)) {
+      // TalkBack đang bật: không chen giọng của app vào giọng TalkBack, chỉ còn âm báo sẵn sàng.
+      unawaited(_c.announce(cue.prompt!));
     }
   }
 
@@ -117,7 +187,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Future<void> _primary() async {
     _scope.currentState?.clearFocus();
     _s.haptics.capture();
-    if (await _c.primaryAction()) await _captureAndDescribe();
+    if (!await _c.primaryAction()) return;
+    // Chụp được cả khi khung chưa sẵn sàng: hướng dẫn chỉ nhắc, không chặn.
+    _capturing = true;
+    _syncGuide();
+    try {
+      await _captureAndDescribe();
+    } finally {
+      _capturing = false;
+      _syncGuide();
+    }
   }
 
   Future<void> _captureAndDescribe() async {
@@ -144,6 +223,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Future<void> _describe(Uint8List bytes) async {
     if (mounted) setState(() => _showCamera = false);
+    _syncGuide();
     await _c.describe(bytes);
   }
 
@@ -157,6 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       case _Stage.error:
         setState(() => _showCamera = true);
         _c.clearError();
+        _syncGuide();
         await _c.announce(S.cameraReady);
     }
   }
@@ -173,12 +254,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _scope.currentState?.clearFocus();
     await _c.stopSpeaking();
     _stopVolumeKeys();
+    _stopGuide();
     await _s.capture.close();
     if (!mounted) return null;
     final result = await Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => page));
     if (!mounted) return result;
     await _s.capture.open();
     _listenVolumeKeys();
+    _syncGuide();
     return result;
   }
 

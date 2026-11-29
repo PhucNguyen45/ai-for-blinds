@@ -21,6 +21,7 @@ class S {
       'rồi bấm nút âm lượng hoặc chạm hai lần vào giữa màn hình. '
       'Mép dưới có ba nút. Bên trái là Đọc lại, ở giữa là Hỏi, bên phải là Thư viện. '
       'Góc trên bên trái là Cài đặt, góc trên bên phải là Trợ giúp. '
+      'Khi đang ngắm, app nhắc nếu tối quá, máy rung hoặc máy nghiêng. Nghe tiếng báo sẵn sàng là chụp được. '
       'Chạm một lần để nghe tên nút, chạm hai lần để dùng. Rê ngón tay để dò các nút. '
       'Đang đọc mà muốn dừng, bạn chạm vào màn hình hoặc bấm nút âm lượng.';
   static const voiceMissingEnglish =
@@ -44,6 +45,11 @@ class S {
   static const noCamera = 'Không tìm thấy camera. Bạn có thể chọn ảnh có sẵn trong Cài đặt.';
   static const pickCancelled = 'Đã huỷ chọn ảnh.';
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
+
+  // Hướng dẫn căn chỉnh khi ngắm (sẵn sàng thì chỉ phát âm báo và rung nhẹ, không nói)
+  static const framingDark = 'Tối quá, bạn bật thêm đèn.';
+  static const framingBlurry = 'Giữ yên máy.';
+  static const framingTilted = 'Đặt máy song song với mặt bàn.';
 
   // Lỗi mạng (khi máy chủ không trả về được câu thông báo của nó)
   static const errTimeout = 'Máy chủ trả lời quá lâu. Bạn thử chụp lại nhé.';
@@ -144,10 +150,12 @@ class S {
   static const lastPage = 'Đây là trang cuối.';
 
   // Cài đặt (dùng bằng chạm nghe, chạm hai lần)
-  static const settingsOpen = 'Cài đặt. Có năm mục. Nút Quay lại ở mép dưới.';
+  static const settingsOpen = 'Cài đặt. Có sáu mục. Nút Quay lại ở mép dưới.';
   static const speechRate = 'Tốc độ đọc';
   static const sound = 'Âm báo';
   static const vibrate = 'Rung';
+  static const framingGuide = 'Hướng dẫn căn chỉnh khi ngắm';
+  static const framingGuideSub = 'Nhắc khi tối, rung, nghiêng';
   static const on = 'Bật';
   static const off = 'Tắt';
   static const pickImage = 'Đọc ảnh có sẵn';
@@ -169,7 +177,8 @@ class S {
   static const serverOkPrefix = 'Đã kết nối máy chủ.';
   static const serverModeMock = 'Máy chủ đang ở chế độ thử, câu trả lời chưa phải từ mô hình thật.';
   static const serverAiModule = 'Máy chủ đang dùng mô hình thật của nhóm.';
-  static const serverUnreachableStart = 'Chưa kết nối được máy chủ, nên chưa chụp và đọc trang được. '
+  static const serverUnreachableStart =
+      'Chưa kết nối được máy chủ, nên chưa chụp và đọc trang được. '
       'Thư viện đã lưu vẫn nghe được. Người hỗ trợ có thể kiểm tra trong Cài đặt.';
   static const serverMockStart = 'Lưu ý: máy chủ đang chạy dữ liệu thử, câu trả lời chưa phải từ mô hình thật.';
   static const speechRateFine = 'Tốc độ đọc chỉnh tinh';

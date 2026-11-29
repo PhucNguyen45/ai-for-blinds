@@ -12,6 +12,9 @@ enum Earcon {
   shutter('audio/chup.wav'),
   waiting('audio/cho.wav'),
   done('audio/xong.wav'),
+
+  /// Đang ngắm mà khung đã đủ sáng, đủ nét, máy song song mặt bàn: có thể chụp.
+  ready('audio/san_sang.wav'),
   error('audio/loi.wav');
 
   const Earcon(this.asset);
@@ -57,6 +60,9 @@ class Haptics {
   Future<void> focus() => _do(HapticFeedback.selectionClick);
   Future<void> activate() => _do(HapticFeedback.mediumImpact);
   Future<void> capture() => _do(HapticFeedback.heavyImpact);
+
+  /// Khung ngắm đã sẵn sàng: rung nhẹ một nhịp.
+  Future<void> ready() => _do(HapticFeedback.lightImpact);
 
   Future<void> error() async {
     if (!_enabled()) return;

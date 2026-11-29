@@ -40,6 +40,9 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
   bool get soundOn => _prefs.getBool('sound_on') ?? true;
   bool get vibrateOn => _prefs.getBool('vibrate_on') ?? true;
 
+  /// Nhắc căn chỉnh khi đang ngắm (tối, rung, nghiêng) và báo âm khi sẵn sàng.
+  bool get framingGuide => _prefs.getBool('framing_guide') ?? true;
+
   /// Đã nghe lời hướng dẫn lần đầu chưa.
   bool get tutorialDone => _prefs.getBool('tutorial_done') ?? false;
 
@@ -64,6 +67,8 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
   Future<void> setPageType(String v) => _set(() => _prefs.setString('page_type', v));
   Future<void> setSoundOn(bool v) => _set(() => _prefs.setBool('sound_on', v));
   Future<void> setVibrateOn(bool v) => _set(() => _prefs.setBool('vibrate_on', v));
+  Future<void> setFramingGuide(bool v) => _set(() => _prefs.setBool('framing_guide', v));
+
   Future<void> setTutorialDone(bool v) => _set(() => _prefs.setBool('tutorial_done', v));
 
   /// Bản thư viện tải lần trước (JSON), để nghe khi mất mạng. Không báo đổi cài đặt.

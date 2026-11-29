@@ -1,4 +1,4 @@
-"""Sinh 6 âm báo trạng thái cho app (WAV mono 22.05 kHz, 16-bit).
+"""Sinh 7 âm báo trạng thái cho app (WAV mono 22.05 kHz, 16-bit).
 
 Chạy lại khi muốn đổi âm: python tool/tao_am_bao.py
 Âm do script tự tạo nên không vướng bản quyền.
@@ -47,4 +47,6 @@ write("loi.wav", tone(440, 170, 0.55) + silence(40) + tone(300, 260, 0.55))
 write("cham.wav", tone(1900, 28, 0.22))
 # Chạm hai lần (dùng nút): hai nốt ngắn đi lên
 write("mo.wav", tone(660, 60, 0.4) + silence(20) + tone(990, 80, 0.4))
+# Sẵn sàng chụp (đang ngắm, khung đủ sáng, đủ nét, máy song song mặt bàn): ba nốt nhẹ đi lên, khác "xong"
+write("san_sang.wav", tone(784, 60, 0.35) + silence(25) + tone(988, 60, 0.35) + silence(25) + tone(1319, 90, 0.35))
 print("Đã ghi:", sorted(p.name for p in OUT.glob("*.wav")))

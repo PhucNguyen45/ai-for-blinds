@@ -4,6 +4,7 @@ import 'library/library_data.dart';
 import 'reader/reader_controller.dart';
 import 'services/capture_source.dart';
 import 'services/earcons.dart';
+import 'services/motion_sensor.dart';
 import 'services/platform_bridge.dart';
 import 'services/settings_store.dart';
 import 'services/speech.dart';
@@ -25,7 +26,9 @@ class AppServices implements ExploreFeedback {
     required this.haptics,
     this.library = const AssetLibrarySource(),
     SpeechInput? speechInput,
-  }) : speechInput = speechInput ?? AndroidSpeechInput();
+    MotionSensor? motion,
+  }) : speechInput = speechInput ?? AndroidSpeechInput(),
+       motion = motion ?? DeviceMotionSensor();
 
   final ReaderController controller;
   final SettingsStore settings;
@@ -38,6 +41,9 @@ class AppServices implements ExploreFeedback {
 
   /// Nhận giọng nói tiếng Việt (màn hình Hỏi).
   final SpeechInput speechInput;
+
+  /// Gia tốc kế cho hướng dẫn căn chỉnh (máy có song song mặt bàn không).
+  final MotionSensor motion;
 
   /// Câu app đang nói, cho phụ đề.
   ValueListenable<Caption> get caption => speaker.caption;

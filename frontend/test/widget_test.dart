@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sgbe/app_services.dart';
 import 'package:sgbe/library/library_data.dart';
 import 'package:sgbe/main.dart';
+import 'package:sgbe/reader/framing_guide.dart';
 import 'package:sgbe/reader/reader_controller.dart';
 import 'package:sgbe/services/capture_source.dart';
 import 'package:sgbe/services/earcons.dart';
@@ -30,6 +31,7 @@ void main() {
   late SettingsStore settings;
   late ReaderController controller;
   late FakeSpeechInput stt;
+  late FakeMotion motion;
 
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -38,12 +40,15 @@ void main() {
     Size size = const Size(1080, 2340),
     double ratio = 3,
     LibrarySource library = const FakeLibrary(),
+    bool streams = false,
+    bool framingGuide = true,
   }) async {
-    SharedPreferences.setMockInitialValues({'tutorial_done': true});
+    SharedPreferences.setMockInitialValues({'tutorial_done': true, 'framing_guide': framingGuide});
     settings = await SettingsStore.load();
     api = FakeApi();
     speaker = FakeSpeaker();
-    capture = FakeCapture();
+    capture = FakeCapture(streams: streams);
+    motion = FakeMotion();
     bridge = FakeBridge();
     earcons = FakeEarcons();
     stt = FakeSpeechInput(ok: sttOk);
@@ -59,6 +64,7 @@ void main() {
       haptics: Haptics(),
       library: library,
       speechInput: stt,
+      motion: motion,
     );
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;
@@ -361,6 +367,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.lastQuestion, S.askSuggestions[1]);
       expect(speaker.spoken.last, 'Trả lời.');
+    });
+  });
+
+  group('căn chỉnh khi ngắm', () {
+    Future<void> frames(WidgetTester tester, LumaFrame Function() f, {int n = 2}) async {
+      for (var i = 0; i < n; i++) {
+        capture.emit(f());
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tối quá: nhắc bật đèn; đủ sáng, nét, máy nằm ngang: âm báo sẵn sàng, không nói', (tester) async {
+      await pumpApp(tester, streams: true);
+      expect(capture.sampling, isTrue, reason: 'đang ngắm thì lấy mẫu khung xem trước');
+      await frames(tester, darkFrame);
+      expect(speaker.spoken.last, S.framingDark);
+      await frames(tester, darkFrame);
+      expect(speaker.spoken.where((t) => t == S.framingDark), hasLength(1), reason: 'không nhắc lặp ngay');
+
+      motion.flat();
+      await tester.pump();
+      final noiTruoc = speaker.spoken.length;
+      await frames(tester, pageFrame);
+      expect(earcons.played.last, Earcon.ready);
+      expect(speaker.spoken.length, noiTruoc, reason: 'sẵn sàng thì chỉ phát âm báo');
+      expect(capture.pictures, 0, reason: 'không tự chụp');
+    });
+
+    testWidgets('máy cầm dựng đứng: nhắc đặt song song mặt bàn', (tester) async {
+      await pumpApp(tester, streams: true);
+      motion.upright();
+      await tester.pump();
+      await frames(tester, pageFrame);
+      expect(speaker.spoken.last, S.framingTilted);
+    });
+
+    testWidgets('chụp khi chưa sẵn sàng vẫn chụp; xem kết quả thì ngừng ngắm, về camera thì ngắm lại', (tester) async {
+      await pumpApp(tester, streams: true);
+      await frames(tester, darkFrame);
+      await captureOnce(tester);
+      expect(capture.pictures, 1);
+      expect(capture.sampling, isFalse);
+      final noiTruoc = speaker.spoken.length;
+      capture.emit(darkFrame());
+      await tester.pumpAndSettle();
+      expect(speaker.spoken.sublist(noiTruoc), isNot(contains(S.framingDark)));
+
+      await doubleTap(tester, label(S.resultLabel));
+      await tester.pumpAndSettle();
+      expect(capture.sampling, isTrue);
+    });
+
+    testWidgets('mở màn hình khác thì tắt hẳn', (tester) async {
+      await pumpApp(tester, streams: true);
+      await doubleTap(tester, label(S.library));
+      await tester.pumpAndSettle();
+      expect(capture.sampling, isFalse);
+    });
+
+    testWidgets('TalkBack bật: không chen giọng, chỉ âm báo sẵn sàng', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        accessibleNavigation: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpApp(tester, streams: true);
+      await frames(tester, darkFrame);
+      expect(speaker.spoken, isNot(contains(S.framingDark)));
+      motion.flat();
+      await tester.pump();
+      await frames(tester, pageFrame);
+      expect(earcons.played.last, Earcon.ready);
+    });
+
+    testWidgets('tắt trong Cài đặt: không lấy mẫu, không nhắc; bật lại được', (tester) async {
+      await pumpApp(tester, streams: true, framingGuide: false);
+      expect(capture.sampling, isFalse);
+      await doubleTap(tester, label(S.settings));
+      await tester.pumpAndSettle();
+      await doubleTap(tester, label('${S.framingGuide}: ${S.off}'));
+      await tester.pumpAndSettle();
+      expect(settings.framingGuide, isTrue);
+      expect(speaker.spoken.last, '${S.framingGuide}: ${S.on}.');
+      await doubleTap(tester, label(S.back));
+      await tester.pumpAndSettle();
+      expect(capture.sampling, isTrue);
     });
   });
 

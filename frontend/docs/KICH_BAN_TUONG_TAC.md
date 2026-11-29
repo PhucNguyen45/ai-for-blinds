@@ -52,11 +52,26 @@ Máy chưa có giọng tiếng Việt: app nói một câu tiếng Anh hướng 
 
 | Bước | Người dùng | App nói / hiện | Âm |
 |---|---|---|---|
-| 1 | Cầm máy cao khoảng 30 cm trên trang sách | Camera tràn màn hình, bốn góc vàng ôm trang | — |
+| 1 | Cầm máy cao khoảng 30 cm trên trang sách | Camera tràn màn hình, bốn góc vàng ôm trang. Hướng dẫn căn chỉnh nhắc nếu cần (xem bảng dưới) | sẵn sàng (khi khung đạt) |
 | 2 | Bấm nút âm lượng (hoặc chạm hai lần giữa màn hình) | Màn hình nháy sáng. "Đang đọc trang, xin chờ." Ảnh vừa chụp đứng yên, vạch vàng quét dọc trang | chụp |
 | 3 | Chờ | Sau 20 giây nếu chưa xong: "Vẫn đang đọc trang này, xin chờ thêm." | chờ, mỗi 3 giây |
 | 4 | — | Thẻ kết quả hiện trong vùng chụp: ảnh nhỏ của trang, loại hình (vd "Biểu đồ cột"), mô tả. App đọc **từng câu**, câu đang đọc được tô vàng và tự cuộn theo | xong |
-| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó | — |
+| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó. | — |
+
+**Hướng dẫn căn chỉnh khi ngắm** (Cài đặt → "Hướng dẫn căn chỉnh khi ngắm", mặc định bật). Chỉ chạy khi đang ở camera; app lấy khoảng 3 khung xem trước mỗi giây, đo độ sáng, độ nét (vùng giữa khung) và độ nghiêng (gia tốc kế):
+
+| Khung đang ngắm | App nói | Âm / rung |
+|---|---|---|
+| Quá tối | "Tối quá, bạn bật thêm đèn." | — |
+| Máy nghiêng quá 15° so với mặt bàn | "Đặt máy song song với mặt bàn." | — |
+| Máy rung hoặc khung mờ | "Giữ yên máy." | — |
+| Đủ sáng, đủ nét, máy song song mặt bàn | (không nói) | sẵn sàng (ba nốt nhẹ đi lên) + rung nhẹ |
+
+- Trạng thái phải giữ hai khung liền mới báo; cùng một lời nhắc không nói lại trong 4 giây; vẫn chưa sửa thì sau 8 giây nhắc lại.
+- Không nói chồng: app đang nói (tên nút, lời chào, kết quả) hoặc đang chụp/gửi thì hoãn. Xem kết quả, mở màn hình khác, app chạy nền: tắt hẳn.
+- TalkBack bật: app không chen giọng, chỉ còn âm báo sẵn sàng + rung.
+- **Không tự chụp.** Học sinh vẫn bấm nút âm lượng hoặc chạm hai lần; chụp khi chưa sẵn sàng vẫn chụp bình thường.
+- Ngưỡng ở `lib/reader/framing_guide.dart` (`FramingThresholds`), tham khảo `ai/capture/quality.py`; cần hiệu chỉnh trên điện thoại thật (checklist B12).
 
 Ảnh đọc được một phần: sau mô tả app nói thêm "Có chỗ mình không đọc được…". Ảnh hỏng hẳn: app giải thích rồi hướng dẫn chụp lại.
 
@@ -106,6 +121,7 @@ Sách và lời mô tả hiện là dữ liệu mẫu do nhóm tự viết (`ass
 | Tốc độ đọc | Đổi vòng: Chậm → Bình thường → Nhanh → Rất nhanh | "Tốc độ đọc: Nhanh. Đây là tốc độ đọc hiện tại." (ở tốc độ mới) |
 | Âm báo | Bật / tắt | "Âm báo: Tắt." |
 | Rung | Bật / tắt | "Rung: Bật." (kèm một lần rung) |
+| Hướng dẫn căn chỉnh khi ngắm | Bật / tắt | "Hướng dẫn căn chỉnh khi ngắm: Tắt." |
 | Đọc ảnh có sẵn | Về màn hình chính, mở thư viện ảnh, đọc ảnh đã chọn | như kịch bản 2 |
 | Cho người hỗ trợ | Mở biểu mẫu: địa chỉ máy chủ, kiểm tra kết nối, tốc độ chỉnh tinh 0,3–1,0, loại trang, chế độ demo, giọng đọc của máy, nghe lại hướng dẫn | đọc kết quả từng thao tác |
 

@@ -2,7 +2,7 @@
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
-Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt.
+Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh): 106 test đạt.
 
 ## A. Máy tự kiểm — chạy `flutter test`
 
@@ -19,6 +19,7 @@ Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/fr
 | A9 | Không tràn bố cục khi chữ to hoặc màn hình nhỏ | "phóng chữ hệ thống 200%…", "màn hình nhỏ 360×640…" đi qua mọi màn hình | Đạt |
 | A10 | Rê ngón tay đọc tên từng nút, không dùng nút | "rê ngón tay qua ba nút…" | Đạt |
 | A11 | TalkBack bật thì app nhường, không tự đọc tên nút | "TalkBack bật thì app nhường…" | Đạt |
+| A13 | Hướng dẫn căn chỉnh: tối / nghiêng / rung có lời nhắc; sẵn sàng chỉ phát âm báo; không nhắc lặp; không tự chụp; xem kết quả hoặc mở màn hình khác thì tắt; TalkBack bật thì không chen giọng; tắt được trong Cài đặt; camera không stream được thì tự tắt | `framing_guide_test.dart`; nhóm "căn chỉnh khi ngắm" trong `widget_test.dart` | Đạt |
 | A12 | Bản release mở được (không treo ở màn hình chờ) | `tool/kiem_va_build.ps1 -CaiLenMay` rồi mở app trên máy ảo | Đạt (18/11, sau khi thêm `android/app/proguard-rules.pro`) |
 
 ## B. Kiểm tay trên điện thoại thật — làm trước mỗi buổi demo
@@ -33,8 +34,10 @@ Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/fr
 | B6 | Phóng chữ hệ thống lên 200% không tràn, không mất chữ | Cài đặt Android → Cỡ chữ lớn nhất, mở từng màn hình | Chưa kiểm |
 | B7 | Rung khi chạm mọi nút; chạm một lần rung nhẹ, chạm hai lần rung vừa, lỗi rung ba nhịp | Chạm từng nút | Chưa kiểm |
 | B11 | Học sinh tự dò được ba vùng bằng chạm nghe / rê ngón mà không ai chỉ | Nhờ người dùng khiếm thị thử, không giải thích trước | Chưa kiểm |
-| B8 | Âm báo nghe rõ, phân biệt được 6 loại (tách, mở, chụp, chờ, xong, lỗi) | Nhờ một người nghe thử, không nhìn màn hình | Chưa kiểm |
+| B8 | Âm báo nghe rõ, phân biệt được 7 loại (tách, mở, chụp, chờ, xong, lỗi, sẵn sàng) | Nhờ một người nghe thử, không nhìn màn hình | Chưa kiểm |
 | B9 | Tốc độ đọc mặc định không quá chậm với người quen dùng trình đọc màn hình | Hỏi người dùng khiếm thị ở buổi thử nghiệm | Chưa kiểm |
+| B12 | Hướng dẫn căn chỉnh đúng trên máy thật: phòng tối thì nhắc "Tối quá"; cầm dựng đứng thì nhắc "Đặt máy song song"; lắc máy thì "Giữ yên máy"; đặt ngang trên trang SGK đủ đèn thì nghe âm sẵn sàng trong khoảng 1 giây; không nhắc liên tục gây phiền; máy không nóng sau 5 phút ngắm | Làm lần lượt từng tình huống; ghi số đo nếu cần chỉnh `FramingThresholds` | Chưa kiểm |
+| B13 | Hướng dẫn căn chỉnh không chen khi app đang đọc kết quả và khi TalkBack bật (chỉ âm báo) | Chụp một trang rồi nghe; bật TalkBack rồi ngắm | Chưa kiểm |
 | B10 | Ảnh chụp trong nhà, ánh đèn thường, vẫn đọc được chữ SGK | Chụp 5 trang SGK, so mô tả với trang thật | Chưa kiểm |
 
 ## C. Quy tắc thiết kế (rà khi review code)

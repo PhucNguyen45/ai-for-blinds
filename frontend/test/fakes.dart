@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:sgbe/api/api_client.dart';
 import 'package:sgbe/api/models.dart';
 import 'package:sgbe/library/library_data.dart';
+import 'package:sgbe/reader/framing_guide.dart';
 import 'package:sgbe/services/capture_source.dart';
 import 'package:sgbe/services/earcons.dart';
+import 'package:sgbe/services/motion_sensor.dart';
 import 'package:sgbe/services/platform_bridge.dart';
 import 'package:sgbe/services/speech.dart';
 import 'package:sgbe/services/speech_input.dart';
@@ -120,10 +122,30 @@ class FakeApi implements SgbeApi {
 }
 
 class FakeCapture implements CaptureSource {
-  FakeCapture({CameraState initial = CameraState.ready}) : _state = ValueNotifier(initial);
+  FakeCapture({CameraState initial = CameraState.ready, this.streams = false}) : _state = ValueNotifier(initial);
 
   final ValueNotifier<CameraState> _state;
   int pictures = 0;
+
+  /// false (mặc định): như máy không stream được khung xem trước, hướng dẫn căn chỉnh tự tắt.
+  bool streams;
+  void Function(LumaFrame frame)? _onFrame;
+
+  /// Đang lấy mẫu khung xem trước không.
+  bool get sampling => _onFrame != null;
+
+  /// Đưa một khung giả vào hướng dẫn căn chỉnh (nếu đang lấy mẫu).
+  void emit(LumaFrame frame) => _onFrame?.call(frame);
+
+  @override
+  bool startFrameSampling(void Function(LumaFrame frame) onFrame, {Duration? interval}) {
+    if (!streams || _state.value != CameraState.ready) return false;
+    _onFrame = onFrame;
+    return true;
+  }
+
+  @override
+  Future<void> stopFrameSampling() async => _onFrame = null;
 
   @override
   ValueListenable<CameraState> get state => _state;
@@ -134,7 +156,9 @@ class FakeCapture implements CaptureSource {
   Future<void> open() async {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    _onFrame = null;
+  }
 
   @override
   Widget preview() => const ColoredBox(color: Colors.black);
@@ -247,3 +271,35 @@ class MemoryLibraryCache implements LibraryCache {
   @override
   Future<void> setLibraryCache(String json) async => libraryCache = json;
 }
+
+/// Gia tốc kế giả: test đẩy mẫu vào [ctl].
+class FakeMotion implements MotionSensor {
+  final ctl = StreamController<AccelSample>.broadcast();
+
+  /// Máy nằm ngang, màn hình hướng lên.
+  void flat() => ctl.add(const AccelSample(0, 0, 9.81));
+
+  /// Máy cầm dựng đứng.
+  void upright() => ctl.add(const AccelSample(0, 9.81, 0));
+
+  @override
+  Stream<AccelSample> get accelerometer => ctl.stream;
+}
+
+/// Khung xem trước giả: trang sách sáng, có chữ (đủ nét).
+LumaFrame pageFrame() => _lumaFrame((x, y) => (y ~/ 8).isEven && (x ~/ 8).isEven ? 40 : 200);
+
+/// Khung xem trước giả: gần như đen.
+LumaFrame darkFrame() => _lumaFrame((_, _) => 12);
+
+LumaFrame _lumaFrame(int Function(int x, int y) pixel) {
+  const w = 320, h = 240;
+  final b = Uint8List(w * h);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      b[y * w + x] = pixel(x, y);
+    }
+  }
+  return LumaFrame(bytes: b, width: w, height: h, rowStride: w);
+}
+

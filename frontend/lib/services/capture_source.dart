@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../reader/framing_guide.dart';
 
 /// Kết quả mở camera.
 enum CameraState { loading, ready, denied, missing, failed }
@@ -19,6 +23,13 @@ abstract class CaptureSource {
 
   /// Chọn ảnh có sẵn trong máy. Trả về `null` nếu người dùng huỷ.
   Future<Uint8List?> pickFromGallery();
+
+  /// Lấy mẫu thưa khung xem trước (mặt phẳng Y) cho hướng dẫn căn chỉnh, khoảng mỗi [interval] một khung.
+  /// Trả về `false` nếu không làm được (camera chưa mở, máy không stream được, camera giả):
+  /// khi đó hướng dẫn căn chỉnh tự tắt.
+  bool startFrameSampling(void Function(LumaFrame frame) onFrame, {Duration interval});
+
+  Future<void> stopFrameSampling();
 }
 
 class DeviceCaptureSource implements CaptureSource {
@@ -59,6 +70,7 @@ class DeviceCaptureSource implements CaptureSource {
 
   @override
   Future<void> close() async {
+    await stopFrameSampling();
     final c = _controller;
     _controller = null;
     _state.value = CameraState.loading;
@@ -84,6 +96,8 @@ class DeviceCaptureSource implements CaptureSource {
   Future<Uint8List?> takePicture() async {
     final c = _controller;
     if (c == null || !c.value.isInitialized || c.value.isTakingPicture) return null;
+    // Chụp thì ngừng lấy mẫu khung xem trước (màn hình chính bật lại khi quay về camera).
+    await stopFrameSampling();
     final file = await c.takePicture();
     return file.readAsBytes();
   }
@@ -92,5 +106,76 @@ class DeviceCaptureSource implements CaptureSource {
   Future<Uint8List?> pickFromGallery() async {
     final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 90);
     return file?.readAsBytes();
+  }
+
+  // ------------------------------------------------ lấy mẫu khung xem trước
+
+  void Function(LumaFrame frame)? _onFrame;
+  Duration _interval = FramingThresholds.sampleInterval;
+  Timer? _sampleTimer;
+
+  /// Mỗi lần lấy mẫu: mở image stream, nhận MỘT khung, đóng lại, hẹn lần sau.
+  /// Không để stream chạy liên tục: mỗi khung 1080p chép sang Dart vài MB, nặng máy học sinh.
+  @override
+  bool startFrameSampling(
+    void Function(LumaFrame frame) onFrame, {
+    Duration interval = FramingThresholds.sampleInterval,
+  }) {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized || !c.supportsImageStreaming()) return false;
+    _onFrame = onFrame;
+    _interval = interval;
+    _schedule(Duration.zero);
+    return true;
+  }
+
+  void _schedule(Duration d) {
+    _sampleTimer?.cancel();
+    _sampleTimer = Timer(d, _sampleOnce);
+  }
+
+  Future<void> _sampleOnce() async {
+    final c = _controller;
+    if (_onFrame == null || c == null || !c.value.isInitialized) return;
+    if (c.value.isTakingPicture || c.value.isStreamingImages) return _schedule(_interval);
+    var got = false;
+    try {
+      await c.startImageStream((img) {
+        if (got) return;
+        got = true;
+        final y = img.planes.isEmpty ? null : img.planes.first;
+        final frame = y == null
+            ? null
+            : LumaFrame(bytes: y.bytes, width: img.width, height: img.height, rowStride: y.bytesPerRow);
+        unawaited(_endSample(c, frame));
+      });
+    } on CameraException {
+      _onFrame = null; // máy không stream được: tắt hướng dẫn, không thử lại
+    }
+  }
+
+  Future<void> _endSample(CameraController c, LumaFrame? frame) async {
+    try {
+      if (c.value.isStreamingImages) await c.stopImageStream();
+    } on CameraException {
+      // đã dừng
+    }
+    final cb = _onFrame;
+    if (cb == null || !identical(_controller, c)) return;
+    if (frame != null) cb(frame);
+    if (_onFrame != null) _schedule(_interval);
+  }
+
+  @override
+  Future<void> stopFrameSampling() async {
+    _onFrame = null;
+    _sampleTimer?.cancel();
+    _sampleTimer = null;
+    final c = _controller;
+    try {
+      if (c != null && c.value.isInitialized && c.value.isStreamingImages) await c.stopImageStream();
+    } on CameraException {
+      // đã dừng
+    }
   }
 }

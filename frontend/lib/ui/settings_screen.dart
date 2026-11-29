@@ -11,7 +11,7 @@ import 'explore.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Cài đặt cho học sinh: năm mục lớn, dùng bằng chạm nghe / chạm hai lần, không cần cuộn.
+/// Cài đặt cho học sinh: sáu mục lớn, dùng bằng chạm nghe / chạm hai lần, không cần cuộn.
 /// Mục nào đổi giá trị thì đọc ngay giá trị mới (tốc độ đọc thì nghe thử luôn ở tốc độ mới).
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.services});
@@ -52,6 +52,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _s.setVibrateOn(!_s.vibrateOn);
     await widget.services.haptics.activate();
     await _c.announce('${S.vibrate}: ${_onOff(_s.vibrateOn)}.');
+  }
+
+  Future<void> _toggleFramingGuide() async {
+    await _s.setFramingGuide(!_s.framingGuide);
+    await _c.announce('${S.framingGuide}: ${_onOff(_s.framingGuide)}.');
   }
 
   Future<void> _openAdvanced() async {
@@ -105,6 +110,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onActivate: () => unawaited(_toggleVibrate()),
                   ),
                   RowButton(
+                    title: S.framingGuide,
+                    value: _onOff(_s.framingGuide),
+                    spoken: '${S.framingGuide}: ${_onOff(_s.framingGuide)}. ${S.framingGuideSub}. ${S.changeHint}',
+                    icon: Icons.center_focus_strong_rounded,
+                    accent: AppTheme.guide,
+                    onActivate: () => unawaited(_toggleFramingGuide()),
+                  ),
+                  RowButton(
                     title: S.pickImage,
                     subtitle: S.pickImageSub,
                     spoken: '${S.pickImage}. ${S.pickImageSub}. ${S.openHint}',
@@ -126,7 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     ScreenHeader(title: S.settings, intro: S.settingsOpen, onIntro: () => _c.announce(S.settingsOpen)),
                     const SizedBox(height: 4),
-                    // Năm hàng chia đều chiều cao còn lại, không cần cuộn (cuộn khó khi không nhìn).
+                    // Sáu hàng chia đều chiều cao còn lại, không cần cuộn (cuộn khó khi không nhìn).
                     for (final r in rows) Expanded(child: r),
                     BackBar(onActivate: () => unawaited(_back())),
                   ],
