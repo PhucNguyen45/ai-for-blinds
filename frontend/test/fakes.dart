@@ -64,12 +64,17 @@ class FakeApi implements SgbeApi {
   /// Khi đặt, `describe` chờ tới khi completer hoàn thành (giả lập máy chủ chậm).
   Completer<void>? gate;
 
-  static ApiResult<DescribeResult> ok({String description = 'Trang có một lược đồ.', bool unreadable = false}) => ApiOk(
+  static ApiResult<DescribeResult> ok({
+    String description = 'Trang có một lược đồ.',
+    bool unreadable = false,
+    String summary = '',
+  }) => ApiOk(
     DescribeResult(
       imageId: 'b9b1d4985e464bbb',
       description: description,
       pageType: 'map',
       unreadable: unreadable,
+      summary: summary,
       model: 'mock',
       promptVersion: 'v1',
       latencyMs: 10,

@@ -353,9 +353,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             children: [
                               Expanded(
                                 child: ColorTile(
-                                  label: S.repeat,
-                                  spoken: S.repeatSay,
-                                  icon: Icons.replay_rounded,
+                                  // Trang vừa có tóm tắt: cùng chỗ, đổi thành "Nghe chi tiết" (bản đầy đủ).
+                                  label: _c.hasDetail ? S.detail : S.repeat,
+                                  spoken: _c.hasDetail ? S.detailSay : S.repeatSay,
+                                  icon: _c.hasDetail ? Icons.subject_rounded : Icons.replay_rounded,
                                   color: AppTheme.guide,
                                   onActivate: _c.repeat,
                                 ),

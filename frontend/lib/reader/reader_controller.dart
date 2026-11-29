@@ -70,8 +70,15 @@ class ReaderController extends ChangeNotifier {
   String _pageText = '';
   List<String> _pageSentences = const [];
 
-  /// Câu mô tả trang gần nhất (đã kèm gợi ý chụp lại nếu có).
+  /// Câu mô tả trang gần nhất (đã kèm gợi ý chụp lại nếu có). Khớp với cái đang đọc:
+  /// tóm tắt khi trang vừa có tóm tắt, bản đầy đủ sau khi nghe chi tiết.
   List<String> get pageSentences => _pageSentences;
+
+  String _fullText = '';
+  bool _detailPending = false;
+
+  /// Trang vừa chụp mới đọc phần tóm tắt, chưa nghe bản đầy đủ: nút Đọc lại thành "Nghe chi tiết".
+  bool get hasDetail => _detailPending;
 
   String _errorText = '';
   String _errorScope = pageId;
@@ -131,22 +138,29 @@ class ReaderController extends ChangeNotifier {
     switch (result) {
       case ApiOk(:final value):
         _last = value;
-        _pageText = _spokenFor(value);
-        _pageSentences = splitSentences(_pageText);
+        _fullText = _spokenFor(value);
+        final brief = value.brief;
+        _detailPending = brief != null;
+        _setPage(brief ?? _fullText);
         await earcons.play(Earcon.done);
         final heard = await readText(_pageText, id: pageId);
-        if (heard && value.canAsk) await _hintAsk();
+        if (heard && value.canAsk) await _hintAsk(brief != null ? S.detailHint : S.askHint);
       case ApiFail(:final message):
         await fail(message);
     }
   }
 
-  /// Đọc xong mô tả đầu: nhắc cách hỏi chi tiết, chỉ ở vài lần đầu.
-  Future<void> _hintAsk() async {
+  /// Đọc xong mô tả đầu: nhắc cách nghe chi tiết / hỏi, chỉ ở vài lần đầu.
+  Future<void> _hintAsk(String hint) async {
     final h = hints;
     if (h == null || h.askHintCount >= askHintTimes) return;
     await h.setAskHintCount(h.askHintCount + 1);
-    await speaker.speak(S.askHint);
+    await speaker.speak(hint);
+  }
+
+  void _setPage(String text) {
+    _pageText = text;
+    _pageSentences = splitSentences(text);
   }
 
   /// Câu đọc cho một kết quả mô tả:
@@ -219,9 +233,14 @@ class ReaderController extends ChangeNotifier {
     return true;
   }
 
-  /// Đọc lại mô tả gần nhất.
+  /// Nút mép dưới bên trái: trang vừa có tóm tắt thì đọc bản đầy đủ ("Nghe chi tiết"),
+  /// còn lại đọc lại mô tả gần nhất.
   Future<void> repeat() async {
     if (_last == null) return warn(S.nothingToRepeat);
+    if (_detailPending) {
+      _detailPending = false;
+      _setPage(_fullText);
+    }
     await readText(_pageText, id: pageId);
   }
 

@@ -47,6 +47,9 @@ class S {
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
   static const askHint = 'Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới.';
 
+  /// Nói sau phần tóm tắt (thay cho [askHint] khi trang có tóm tắt): một câu gợi ý gộp.
+  static const detailHint = 'Muốn nghe chi tiết, chạm hai lần nút Nghe chi tiết. Muốn hỏi, chạm hai lần nút Hỏi.';
+
   // Hướng dẫn căn chỉnh khi ngắm (sẵn sàng thì chỉ phát âm báo và rung nhẹ, không nói)
   static const framingDark = 'Tối quá, bạn bật thêm đèn.';
   static const framingBlurry = 'Giữ yên máy.';
@@ -70,6 +73,8 @@ class S {
   static const resultTitle = 'Trang vừa chụp';
   static const repeat = 'Đọc lại';
   static const repeatSay = 'Đọc lại. Chạm hai lần để nghe lại mô tả trang.';
+  static const detail = 'Nghe chi tiết';
+  static const detailSay = 'Nghe chi tiết. Chạm hai lần để nghe mô tả đầy đủ của trang.';
   static const ask = 'Hỏi';
   static const askSay = 'Hỏi. Chạm hai lần để hỏi thêm về trang vừa chụp.';
   static const library = 'Thư viện';
@@ -188,6 +193,7 @@ class S {
   static const pageType = 'Loại trang';
   static const demoMode = 'Chế độ demo';
   static const demoModeHint = 'Không cần máy chủ, trả lời mẫu để thử giao diện';
+  static const demoSummary = 'Trang nói về cây xanh, có một hình vẽ cái cây.';
   static const demoDescription =
       'Đây là chế độ demo, ảnh không được gửi đi đâu. Trang có một đoạn văn về cây xanh '
       'và một hình vẽ cái cây có rễ, thân và lá. Rễ nằm dưới đất, thân ở giữa, lá ở trên cùng.';

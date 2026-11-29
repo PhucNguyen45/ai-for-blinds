@@ -201,6 +201,33 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('trang có tóm tắt: đọc tóm tắt, nút trái thành "Nghe chi tiết", nghe xong trở lại "Đọc lại"', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      api.next = FakeApi.ok(
+        summary: 'Trang có một lược đồ.',
+        description: 'Lược đồ có ba vùng. Vùng một ở phía bắc. Vùng hai ở giữa. Vùng ba ở phía nam, giáp biển.',
+      );
+      await captureOnce(tester);
+      expect(speaker.spoken.last, 'Trang có một lược đồ.');
+      expect(inReading(find.textContaining('Trang có một lược đồ.', findRichText: true)), findsOneWidget);
+      expect(label(S.detail), findsOneWidget);
+      expect(label(S.repeat), findsNothing);
+      await checkGuidelines(tester);
+      final r = tester.getRect(label(S.detail)), a = tester.getRect(label(S.ask));
+      expect(r.left < a.left, isTrue, reason: 'cùng chỗ nút Đọc lại');
+
+      await doubleTap(tester, label(S.detail));
+      await tester.pumpAndSettle();
+      expect(speaker.spoken.last, 'Vùng ba ở phía nam, giáp biển.');
+      expect(inReading(find.textContaining('Vùng một ở phía bắc.', findRichText: true)), findsOneWidget);
+      expect(label(S.repeat), findsOneWidget);
+      expect(label(S.detail), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('kết quả: chạm hai lần vùng kết quả thì về camera', (tester) async {
       await pumpApp(tester);
       await captureOnce(tester);

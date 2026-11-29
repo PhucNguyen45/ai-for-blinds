@@ -55,8 +55,9 @@ Máy chưa có giọng tiếng Việt: app nói một câu tiếng Anh hướng 
 | 1 | Cầm máy cao khoảng 30 cm trên trang sách | Camera tràn màn hình, bốn góc vàng ôm trang. Hướng dẫn căn chỉnh nhắc nếu cần (xem bảng dưới) | sẵn sàng (khi khung đạt) |
 | 2 | Bấm nút âm lượng (hoặc chạm hai lần giữa màn hình) | Màn hình nháy sáng. "Đang đọc trang, xin chờ." Ảnh vừa chụp đứng yên, vạch vàng quét dọc trang | chụp |
 | 3 | Chờ | Sau 20 giây nếu chưa xong: "Vẫn đang đọc trang này, xin chờ thêm." | chờ, mỗi 3 giây |
-| 4 | — | Thẻ kết quả hiện trong vùng chụp: ảnh nhỏ của trang, loại hình (vd "Biểu đồ cột"), mô tả. App đọc **từng câu**, câu đang đọc được tô vàng và tự cuộn theo | xong |
-| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó. Ba lần đầu (trang hỏi được): "Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới." | — |
+| 4 | — | Thẻ kết quả hiện trong vùng chụp: ảnh nhỏ của trang, loại hình (vd "Biểu đồ cột"), mô tả. Máy chủ trả tóm tắt ngắn (`summary_vi`) thì app **chỉ đọc tóm tắt** (một câu, vd "Đây là bản đồ hành chính Việt Nam…"), thẻ hiện đúng câu đó. Không có tóm tắt, hoặc tóm tắt dài quá 60% bản đầy đủ, hoặc trang bị cắt ngắn / không đọc được: đọc bản đầy đủ như cũ. App đọc **từng câu**, câu đang đọc được tô vàng và tự cuộn theo | xong |
+| 5 | Nghe xong | Về trạng thái sẵn sàng, thẻ kết quả vẫn ở đó. Ba lần đầu (trang hỏi được), nói một câu gợi ý: có tóm tắt thì "Muốn nghe chi tiết, chạm hai lần nút Nghe chi tiết. Muốn hỏi, chạm hai lần nút Hỏi."; không có thì "Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới." | — |
+| 6 | Chạm hai lần **Nghe chi tiết** (nút mép dưới bên trái, cùng chỗ Đọc lại) | Đọc bản đầy đủ, thẻ hiện bản đầy đủ; nút trở lại thành **Đọc lại** (đọc lại bản đầy đủ) | mở |
 
 **Hướng dẫn căn chỉnh khi ngắm** (Cài đặt → "Hướng dẫn căn chỉnh khi ngắm", mặc định bật). Chỉ chạy khi đang ở camera; app lấy khoảng 3 khung xem trước mỗi giây, đo độ sáng, độ nét (vùng giữa khung) và độ nghiêng (gia tốc kế):
 

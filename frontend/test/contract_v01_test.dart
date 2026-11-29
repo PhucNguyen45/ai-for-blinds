@@ -28,6 +28,7 @@ void main() {
         final r = (parse(transform(example('ok_bar_chart'))) as ApiOk<DescribeResult>).value;
         expect(r.description, startsWith('Biểu đồ có năm cột'));
         expect(r.summary, startsWith('Biểu đồ cột về số sách'));
+        expect(r.brief, r.summary, reason: 'tóm tắt ngắn hơn hẳn bản đầy đủ: đọc trước');
         expect(r.pageType, 'bar_chart');
         expect(r.status, 'ok');
         expect(r.unreadable, isFalse);
@@ -43,6 +44,7 @@ void main() {
         expect(r.unreadable, isTrue);
         expect(r.status, 'unreadable');
         expect(r.canAsk, isFalse);
+        expect(r.brief, isNull, reason: 'không đọc được: đọc như cũ');
       });
 
       test('partial: lời diễn giải bị cắt ngắn, KHÔNG phải ảnh hỏng, vẫn hỏi tiếp được', () {
@@ -52,6 +54,7 @@ void main() {
         expect(r.truncated, isTrue);
         expect(r.status, 'partial');
         expect(r.canAsk, isTrue);
+        expect(r.brief, isNull, reason: 'bị cắt ngắn: đọc như cũ');
       });
 
       test('B0 để question_answering_ready=false (dành cho B1): vẫn hỏi tiếp được', () {

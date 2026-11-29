@@ -31,6 +31,7 @@ class DemoApi implements SgbeApi {
       DescribeResult(
         imageId: 'demo${_counter.toString().padLeft(12, '0')}',
         description: S.demoDescription,
+        summary: S.demoSummary,
         pageType: pageType == 'auto' ? 'mixed' : pageType,
         unreadable: false,
         model: 'demo',
