@@ -29,6 +29,7 @@ Script kiểm lần lượt Flutter, Android SDK, JDK, thiết bị đang cắm,
 
 - `-CaiLenMay`: build xong cài luôn lên điện thoại / máy ảo đang cắm (tự chọn đúng loại chip).
 - `-Demo`: bật sẵn chế độ demo trong APK (không cần máy chủ).
+- `-MayChu <url>`: đổi địa chỉ máy chủ mặc định gói vào APK (mặc định `https://chickgroup-ai2.hpda.vn`).
 - `-BoQuaTest`: bỏ bước analyze và test khi vừa chạy xong.
 
 APK cho điện thoại thật: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (khoảng 19 MB). Bản release đang ký bằng khóa debug: đủ để cài thử, chưa đưa lên cửa hàng được.
@@ -42,7 +43,8 @@ APK cho điện thoại thật: `build\app\outputs\flutter-apk\app-arm64-v8a-rel
    flutter run --dart-define=SGBE_DEMO=true # không có máy chủ: bật sẵn chế độ demo
    ```
 3. Cài đặt → **Cho người hỗ trợ**:
-   - Máy ảo Android: giữ địa chỉ mặc định `http://10.0.2.2:8000`.
+   - Mặc định (cài mới): máy chủ HPC của nhóm `https://chickgroup-ai2.hpda.vn`, cài là dùng được, không cần chỉnh gì. Máy đã cài bản cũ vẫn giữ địa chỉ đã lưu: đổi tay sang địa chỉ này. Build với máy chủ khác: `--dart-define=SGBE_SERVER=<url>` hoặc `tool\kiem_va_build.ps1 -MayChu <url>`.
+   - Dùng laptop thay HPC — máy ảo Android: nhập `http://10.0.2.2:8000`.
    - Điện thoại thật cùng Wi-Fi: nhập IP LAN của laptop, ví dụ `http://192.168.1.15:8000`. Có thể phải mở cổng 8000 trên Windows Firewall.
    - Chạm **Kiểm tra kết nối**: app đọc to kết quả.
 

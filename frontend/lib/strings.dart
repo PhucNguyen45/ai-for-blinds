@@ -178,8 +178,8 @@ class S {
   static const advancedOpen = 'Cài đặt cho người hỗ trợ. Nút Quay lại ở mép dưới.';
   static const serverUrl = 'Địa chỉ máy chủ';
   static const serverUrlHint =
-      'Máy ảo dùng http://10.0.2.2:8000. Điện thoại thật dùng địa chỉ IP của laptop, '
-      'ví dụ http://192.168.1.15:8000';
+      'Mặc định là máy chủ của nhóm https://chickgroup-ai2.hpda.vn. Chạy với laptop: máy ảo dùng '
+      'http://10.0.2.2:8000, điện thoại thật dùng địa chỉ IP của laptop, ví dụ http://192.168.1.15:8000';
   static const checkServer = 'Kiểm tra kết nối';
   static const serverOkPrefix = 'Đã kết nối máy chủ.';
   static const serverModeMock = 'Máy chủ đang ở chế độ thử, câu trả lời chưa phải từ mô hình thật.';

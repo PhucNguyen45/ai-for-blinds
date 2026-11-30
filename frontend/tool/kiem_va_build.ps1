@@ -15,10 +15,13 @@
   Bật sẵn chế độ demo (không cần máy chủ) trong APK.
 .PARAMETER BoQuaTest
   Bỏ qua bước analyze và test (chỉ dùng khi vừa chạy xong).
+.PARAMETER MayChu
+  Địa chỉ máy chủ mặc định gói vào APK (--dart-define=SGBE_SERVER). Bỏ trống: máy chủ HPC
+  https://chickgroup-ai2.hpda.vn. Ví dụ: -MayChu http://192.168.1.15:8000
 .PARAMETER CaiLenMay
   Build xong thì cài luôn lên thiết bị đang cắm (adb install).
 #>
-param([switch]$Demo, [switch]$BoQuaTest, [switch]$CaiLenMay)
+param([switch]$Demo, [switch]$BoQuaTest, [switch]$CaiLenMay, [string]$MayChu)
 
 $ErrorActionPreference = 'Continue'
 $frontend = Split-Path -Parent $PSScriptRoot
@@ -86,6 +89,7 @@ if (-not $BoQuaTest) {
 Buoc 'Dựng APK release'
 $buildArgs = @('build', 'apk', '--release', '--split-per-abi')
 if ($Demo) { $buildArgs += '--dart-define=SGBE_DEMO=true' }
+if ($MayChu) { $buildArgs += "--dart-define=SGBE_SERVER=$MayChu" }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 flutter @buildArgs 2>&1 | Select-Object -Last 3
 if ($LASTEXITCODE -ne 0) { Truot 'build' 'flutter build apk lỗi (xem trên).' }

@@ -22,8 +22,11 @@ class SettingsStore extends ChangeNotifier implements LibraryCache, HintCounter 
 
   final SharedPreferences _prefs;
 
-  /// Máy ảo Android nhìn thấy laptop ở 10.0.2.2. Điện thoại thật phải đổi sang IP LAN.
-  static const defaultServer = 'http://10.0.2.2:8000';
+  /// Mặc định là máy chủ HPC của nhóm (https, không cần chỉnh gì khi cài mới).
+  /// Đổi lúc build: `--dart-define=SGBE_SERVER=<url>` (hoặc `tool\kiem_va_build.ps1 -MayChu <url>`).
+  /// Chạy với laptop: máy ảo dùng http://10.0.2.2:8000, điện thoại thật nhập IP LAN của laptop trong Cài đặt.
+  /// Máy đã cài bản cũ vẫn giữ địa chỉ đã lưu.
+  static const defaultServer = String.fromEnvironment('SGBE_SERVER', defaultValue: 'https://chickgroup-ai2.hpda.vn');
   static const defaultRate = 0.5;
 
   /// Bốn mức chọn nhanh; chỉnh tinh từ 0,3 tới 1,0 ở phần cài đặt cho người hỗ trợ.

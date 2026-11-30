@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sgbe/library/library_data.dart';
+import 'package:sgbe/api/api_client.dart';
 import 'package:sgbe/services/settings_store.dart';
 import 'package:sgbe/services/speech.dart';
 
@@ -32,6 +33,14 @@ void main() {
     expect(st.ratePreset.name, 'Nhanh');
     expect(st.soundOn && st.vibrateOn, isTrue, reason: 'mặc định bật');
     expect(st.tutorialDone, isFalse, reason: 'lần đầu phải nghe hướng dẫn');
+  });
+
+  test('cài mới: máy chủ mặc định là HPC (https, không thêm cổng), chế độ demo tắt', () async {
+    SharedPreferences.setMockInitialValues({});
+    final st = await SettingsStore.load();
+    expect(st.serverUrl, 'https://chickgroup-ai2.hpda.vn');
+    expect(ApiClient.normalizeBaseUrl(st.serverUrl), st.serverUrl);
+    expect(st.demoMode, isFalse);
   });
 
   test('thư viện mẫu đóng gói trong app đọc được, sách nào cũng có trang và lời mô tả', () async {
