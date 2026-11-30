@@ -1,6 +1,6 @@
 """Hỏi đáp theo hình: câu hỏi của học sinh về trang đã chụp -> AnswerResult.
 
-Ngữ cảnh gửi cho VLM theo thứ tự: prompt hệ thống `ask_v1`; ảnh cùng lời mô tả đã đọc cho học sinh; các lượt
+Ngữ cảnh gửi cho VLM theo thứ tự: prompt hệ thống `ask_v2`; ảnh cùng lời mô tả đã đọc cho học sinh; các lượt
 hỏi đáp trước (nếu có); câu hỏi mới. Định dạng này trùng với dữ liệu huấn luyện (`finetune/export_sft.py`).
 
 Như `describe_image`, hàm KHÔNG ném ngoại lệ vì lỗi vận hành: trả `status="error"` kèm `error`.
@@ -27,8 +27,8 @@ from vlm.common import (
 )
 from vlm.providers import ConfigError, resolve_provider
 
-PROMPT_ID = "ask_v1"
-CALC_PROMPT_ID = "ask_calc_v1"  # model viết biểu thức, mã tính kết quả (xem vlm/calc.py)
+PROMPT_ID = "ask_v2"  # v2 (30/11): ngắn gọn, thường một câu, không đoán (ask_v1 cũ: một đến bốn câu)
+CALC_PROMPT_ID = "ask_calc_v2"  # model viết biểu thức, mã tính kết quả (xem vlm/calc.py)
 MAX_QUESTION_CHARS = 500
 MAX_HISTORY_TURNS = 6  # giữ ngữ cảnh gọn để không tràn context của model nhỏ
 ACK = "Mình đã xem trang này. Bạn muốn hỏi gì?"  # lượt đáp mở đầu, giống dữ liệu huấn luyện
@@ -73,7 +73,7 @@ def ask_about_image(
     """Trả lời một câu hỏi về ảnh. `history` là danh sách (câu hỏi, câu trả lời) của các lượt trước.
 
     `calc=True`: model viết biểu thức cho câu hỏi tính toán và mã tính kết quả (xem `vlm/calc.py`); nếu model
-    không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng prompt `ask_v1`."""
+    không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng prompt `ask_v2`."""
     question = unicodedata.normalize("NFC", (question or "").strip())
     if not question:
         return _error("invalid_input", "Câu hỏi đang trống.", False, image_id=image_id)
@@ -127,7 +127,7 @@ def ask_about_image(
 
 
 def _answer_from_calc_json(text: str) -> str | None:
-    """Câu trả lời từ JSON của `ask_calc_v1`; None nếu không dùng được (để quay lại trả lời trực tiếp)."""
+    """Câu trả lời từ JSON của `ask_calc_v2`; None nếu không dùng được (để quay lại trả lời trực tiếp)."""
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         return None

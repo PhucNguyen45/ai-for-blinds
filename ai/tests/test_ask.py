@@ -33,7 +33,7 @@ def reply(text, finish="stop", seen=None):
 def test_ok_answer_is_cleaned_and_follows_contract(img):
     r = ask_plain(img, "Cột nào cao nhất?", post=reply("**Cột Thứ Hai** cao nhất,\n bằng bốn mươi."), env=ENV)
     assert r.status == "ok" and r.answer_vi == "Cột Thứ Hai cao nhất, bằng bốn mươi."
-    assert r.meta.prompt_id == "ask_v1" and r.meta.usage.prompt_tokens == 7
+    assert r.meta.prompt_id == "ask_v2" and r.meta.usage.prompt_tokens == 7
     AnswerResult.model_validate(json.loads(r.model_dump_json()))
 
 
@@ -102,7 +102,7 @@ def test_model_writes_expression_and_code_computes(img):
                      "tra_loi_mau": "Tổng số sách mượn trong tuần là {kq} quyển."})
     r = ask_about_image(img, "Tổng là bao nhiêu?", post=seq_reply(js), env=ENV)
     assert r.answer_vi == "Tổng số sách mượn trong tuần là một trăm linh năm quyển."
-    assert r.meta.prompt_id == "ask_calc_v1"
+    assert r.meta.prompt_id == "ask_calc_v2"
 
 
 def test_model_miscalculation_is_ignored_because_code_computes(img):
@@ -124,5 +124,5 @@ def test_non_calculation_question_uses_json_answer(img):
 ])
 def test_bad_calc_output_falls_back_to_plain_answer(img, bad):
     r = ask_about_image(img, "hỏi", post=seq_reply(bad, "Câu trả lời trực tiếp."), env=ENV)
-    assert r.answer_vi == "Câu trả lời trực tiếp." and r.meta.prompt_id == "ask_calc_v1+ask_v1"
+    assert r.answer_vi == "Câu trả lời trực tiếp." and r.meta.prompt_id == "ask_calc_v2+ask_v2"
     assert r.meta.usage.prompt_tokens == 10  # cộng cả hai lượt gọi
