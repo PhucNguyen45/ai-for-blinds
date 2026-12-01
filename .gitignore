@@ -83,3 +83,6 @@ data/images/
 data/cache/
 data/logs/
 data/news_cache/
+
+# Unsloth (sinh ra khi chạy ai/distill từ thư mục gốc)
+unsloth_compiled_cache/
