@@ -19,8 +19,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'speech'))
 from vn_numbers import words as so_thanh_chu  # noqa: E402
 
-os.environ.setdefault('HF_HOME', r'D:\sgbe-train\hf_cache')
-DATA = Path(r'E:\dataset_khiem_thi')
+if os.name == 'nt':  # máy nhóm; trên HPC dùng HF_HOME mặc định hoặc biến môi trường
+    os.environ.setdefault('HF_HOME', r'D:\sgbe-train\hf_cache')
+DATA = Path(os.environ.get('SGBE_DATA', r'E:\dataset_khiem_thi'))  # thư mục có viblind_vqa/ và danh_gia/
 BO = DATA / 'danh_gia/nang_luc/bo_do_nang_luc.jsonl'
 SYSTEM = ('Bạn là trợ lý mô tả hình ảnh cho người khiếm thị Việt Nam. Trả lời tiếng Việt, ngắn, dễ nghe; '
           'câu đầu chỉ khái quát; không đoán khi ảnh thiếu thông tin, khi đó nói rõ lỗi và cách chụp lại.')
