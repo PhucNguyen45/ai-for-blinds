@@ -15,7 +15,8 @@ import random
 import time
 from pathlib import Path
 
-os.environ.setdefault('HF_HOME', r'D:\sgbe-train\hf_cache')
+if os.name == 'nt':  # máy nhóm; trên HPC dùng HF_HOME mặc định hoặc biến môi trường
+    os.environ.setdefault('HF_HOME', r'D:\sgbe-train\hf_cache')
 
 
 def chon_luot(ds, so_luot, seed):
