@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from contract.models import AnswerResult
-from vlm.ask import ACK, MAX_HISTORY_TURNS, ask_about_image
+from vlm.ask import ACK, MAX_HISTORY_TURNS, ask_about_image, needs_calc
 
 def ask_plain(*a, **k):
     return ask_about_image(*a, calc=False, **k)
@@ -110,10 +110,26 @@ def test_model_miscalculation_is_ignored_because_code_computes(img):
     assert "sáu" in ask_about_image(img, "Diện tích?", post=seq_reply(js), env=ENV).answer_vi
 
 
-def test_non_calculation_question_uses_json_answer(img):
-    js = json.dumps({"can_tinh": False, "tra_loi": "Cột Thứ Hai cao nhất."})
-    r = ask_about_image(img, "Cột nào cao nhất?", post=seq_reply(js), env=ENV)
-    assert r.answer_vi == "Cột Thứ Hai cao nhất."
+def test_calc_question_answered_in_json_without_calculation(img):
+    js = json.dumps({"can_tinh": False, "tra_loi": "Trên trang không có số để tính tổng."})
+    r = ask_about_image(img, "Tổng là bao nhiêu?", post=seq_reply(js), env=ENV)
+    assert r.answer_vi == "Trên trang không có số để tính tổng."
+
+
+def test_non_calculation_question_skips_calc_prompt(img):
+    r = ask_about_image(img, "Cột nào cao nhất?", post=seq_reply("Cột Thứ Hai cao nhất."), env=ENV)
+    assert r.answer_vi == "Cột Thứ Hai cao nhất." and r.meta.prompt_id == "ask_v2"
+    assert r.meta.usage.prompt_tokens == 5  # chỉ một lượt gọi
+
+
+@pytest.mark.parametrize("q,expected", [
+    ("Tổng số sách là bao nhiêu?", True), ("Diện tích hình chữ nhật?", True), ("3 + 4 bằng mấy?", True),
+    ("Lớp 4A hơn lớp 4B bao nhiêu bạn?", True), ("Đây là gì?", False), ("Đọc giúp mình tiêu đề.", False),
+    ("Bảng có mấy cột?", False), ("Đây là thuốc của hiệu thuốc nào?", False), ("Nhân vật trong tranh là ai?", False),
+    ("Hãy phân tích bức tranh.", False), ("Máy tính này hãng gì?", False),
+])
+def test_needs_calc(q, expected):
+    assert needs_calc(q) is expected
 
 
 @pytest.mark.parametrize("bad", [
@@ -123,6 +139,6 @@ def test_non_calculation_question_uses_json_answer(img):
     json.dumps({"can_tinh": True, "bieu_thuc": "1/0", "tra_loi_mau": "{kq}"}),
 ])
 def test_bad_calc_output_falls_back_to_plain_answer(img, bad):
-    r = ask_about_image(img, "hỏi", post=seq_reply(bad, "Câu trả lời trực tiếp."), env=ENV)
+    r = ask_about_image(img, "Tính tổng giúp mình", post=seq_reply(bad, "Câu trả lời trực tiếp."), env=ENV)
     assert r.answer_vi == "Câu trả lời trực tiếp." and r.meta.prompt_id == "ask_calc_v2+ask_v2"
     assert r.meta.usage.prompt_tokens == 10  # cộng cả hai lượt gọi
