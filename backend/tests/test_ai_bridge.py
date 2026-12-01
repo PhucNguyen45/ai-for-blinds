@@ -256,3 +256,23 @@ def test_real_pipeline_blocks_dark_photo_without_network(client, monkeypatch):
     assert d["status"] == "unreadable" and d["unreadable"] is True
     assert any(u.startswith("capture_gate:") for u in d["uncertainties"])
     assert d["description"], "phải có lời hướng dẫn chụp lại"
+
+
+def test_describe_uses_small_image_ask_keeps_full(client, fake, monkeypatch):
+    """Góp ý thầy 01/12: mô tả chung dùng ảnh thu nhỏ (DESCRIBE_MAX_SIDE), hỏi đáp giữ ảnh đầy đủ."""
+    monkeypatch.setattr(settings, "describe_max_side", 512)
+    sizes = []
+    orig_ask = fake.ask_page
+
+    def ask_page(image_path, question, **kwargs):
+        with Image.open(image_path) as im:
+            sizes.append(im.size)
+        return orig_ask(image_path, question, **kwargs)
+
+    monkeypatch.setattr(fake, "ask_page", ask_page)
+    image_id = describe(client).json()["data"]["image_id"]
+    with Image.open(fake.describe_calls[0][0]) as im:
+        assert max(im.size) == 512
+    r = client.post("/v1/ask", json={"image_id": image_id, "question": "Cột nào cao nhất?", "history": []})
+    assert r.status_code == 200, r.text
+    assert sizes == [(800, 1100)]

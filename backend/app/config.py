@@ -36,6 +36,9 @@ class Settings:
 
         self.max_image_mb = float(os.getenv("MAX_IMAGE_MB", "10"))
         self.image_max_side = int(os.getenv("IMAGE_MAX_SIDE", "1600"))
+        # Mô tả chung không cần ảnh to (góp ý thầy 01/12): gửi bản thu nhỏ để nhanh hơn. Hỏi đáp (đọc chữ, số)
+        # vẫn dùng ảnh IMAGE_MAX_SIDE. Bằng hoặc lớn hơn IMAGE_MAX_SIDE = không thu nhỏ.
+        self.describe_max_side = int(os.getenv("DESCRIBE_MAX_SIDE", str(self.image_max_side)))
         self.max_audio_mb = float(os.getenv("MAX_AUDIO_MB", "10"))
 
         # mock: trả câu cố định. Toàn sẽ thêm chế độ "phowhisper" trong app/stt.py
