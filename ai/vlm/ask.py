@@ -31,6 +31,21 @@ PROMPT_ID = "ask_v2"  # v2 (30/11): ngắn gọn, thường một câu, không �
 CALC_PROMPT_ID = "ask_calc_v2"  # model viết biểu thức, mã tính kết quả (xem vlm/calc.py)
 MAX_QUESTION_CHARS = 500
 MAX_HISTORY_TURNS = 6  # giữ ngữ cảnh gọn để không tràn context của model nhỏ
+# Chỉ câu hỏi cần tính mới đi prompt JSON tính toán. Trước đây mọi câu đều đi `ask_calc` rồi rơi xuống `ask`
+# khi JSON hỏng (74% lượt khi sinh nhãn ViBlind-VQA, 01/12/2026): tốn gấp đôi thời gian, câu dài hay hỏng JSON.
+_CALC_RE = re.compile(
+    r"\btổng (số|cộng|là|bao|của|các|tiền|điểm)|\btính (tổng|hiệu|diện|chu|thể|giá|tiền|trung|ra|bao|được|kết|giúp|xem)|"
+    r"\b(hiệu|tích|thương) (của|số)|\bcộng\b|\btrừ\b|\bnhân (với|\d)|phép (cộng|trừ|nhân|chia)|\bchia (cho|đều|\d)|"
+    r"diện tích|chu vi|thể tích|trung bình|chênh lệch|\bgấp\b|bao nhiêu lần|(hơn|kém|nhiều|ít) .{0,30}bao nhiêu|"
+    r"còn lại bao nhiêu|tất cả (có )?bao nhiêu|phần trăm|%|tỉ lệ|tỷ lệ|cạnh huyền|căn bậc|bình phương|"
+    r"\d\s*[-+*/x×:]\s*\d", re.IGNORECASE)
+
+
+def needs_calc(question: str) -> bool:
+    """Câu hỏi có dấu hiệu cần tính toán (cộng, trừ, diện tích...) thì mới dùng prompt tính bằng mã."""
+    return bool(_CALC_RE.search(unicodedata.normalize("NFC", question or "")))
+
+
 ACK = "Mình đã xem trang này. Bạn muốn hỏi gì?"  # lượt đáp mở đầu, giống dữ liệu huấn luyện
 
 
@@ -72,9 +87,10 @@ def ask_about_image(
 ) -> AnswerResult:
     """Trả lời một câu hỏi về ảnh. `history` là danh sách (câu hỏi, câu trả lời) của các lượt trước.
 
-    `calc=True`: model viết biểu thức cho câu hỏi tính toán và mã tính kết quả (xem `vlm/calc.py`); nếu model
+    `calc=True` và câu hỏi cần tính (`needs_calc`): model viết biểu thức và mã tính kết quả (xem `vlm/calc.py`); nếu model
     không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng prompt `ask_v2`."""
     question = unicodedata.normalize("NFC", (question or "").strip())
+    calc = calc and needs_calc(question)
     if not question:
         return _error("invalid_input", "Câu hỏi đang trống.", False, image_id=image_id)
     if len(question) > MAX_QUESTION_CHARS:
