@@ -65,6 +65,34 @@ def image_path(image_id: str) -> Path:
     return _dir("images") / f"{image_id}.jpg"
 
 
+def shrink_jpeg(jpeg: bytes, max_side: int) -> bytes:
+    """Thu ảnh JPEG về cạnh dài max_side (không phóng to); trả nguyên nếu đã đủ nhỏ."""
+    img = Image.open(io.BytesIO(jpeg))
+    if max(img.size) <= max_side:
+        return jpeg
+    img = img.convert("RGB")
+    img.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
+def describe_jpeg(jpeg: bytes) -> bytes:
+    """Ảnh dùng cho mô tả chung: thu về DESCRIBE_MAX_SIDE."""
+    return shrink_jpeg(jpeg, settings.describe_max_side)
+
+
+def describe_image_path(image_id: str) -> Path:
+    """Đường dẫn ảnh cho mô tả chung (bản thu nhỏ lưu cạnh ảnh gốc); hỏi đáp dùng image_path() ảnh đầy đủ."""
+    full = image_path(image_id)
+    if settings.describe_max_side >= settings.image_max_side:
+        return full
+    small = full.with_name(f"{image_id}_mo_ta.jpg")
+    if not small.is_file():
+        small.write_bytes(describe_jpeg(full.read_bytes()))
+    return small
+
+
 def load_image(image_id: str) -> Optional[Tuple[bytes, str]]:
     if not _IMAGE_ID.match(image_id):
         return None

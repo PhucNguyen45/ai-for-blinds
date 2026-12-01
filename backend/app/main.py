@@ -113,7 +113,7 @@ async def describe(image: UploadFile = File(...), page_type: PageType = Form("au
         return await _describe_with_ai(image_id, sha, jpeg, page_type, t0)
 
     try:
-        messages = prompts.describe_messages(jpeg, page_type)
+        messages = prompts.describe_messages(storage.describe_jpeg(jpeg), page_type)
         raw_text = await get_vlm().describe(messages, page_type)
     except VLMError as exc:
         storage.log_request(endpoint="describe", image_id=image_id, page_type=page_type,
@@ -150,7 +150,8 @@ async def _describe_with_ai(image_id: str, sha: str, jpeg: bytes, page_type: str
     """VLM_MODE=ai: lưu ảnh trước (module AI đọc từ đường dẫn), gọi ai/pipeline.describe_page."""
     storage.save_image(image_id, jpeg, "")
     try:
-        fields = await run_in_threadpool(ai_bridge.describe, storage.image_path(image_id), image_id, page_type)
+        fields = await run_in_threadpool(ai_bridge.describe, storage.describe_image_path(image_id), image_id,
+                                         page_type)
     except ai_bridge.AiFailure as exc:
         storage.log_request(endpoint="describe", image_id=image_id, page_type=page_type,
                             model=settings.model_name, prompt_version="ai", latency_ms=_ms(t0),
