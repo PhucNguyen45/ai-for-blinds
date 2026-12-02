@@ -43,6 +43,14 @@ Kết quả ở `D:\sgbe-train\distill\<tên gói>\`:
 | `danh_gia.py` | trả lời từng lượt test với lịch sử lấy từ dữ liệu (mỗi lượt chấm độc lập) |
 | `bao_cao.py` | chrF, F1 từ so với câu thầy; kiểm hành vi theo luật cho `bay`, `can_chinh`, `tu_choi`, `khai_quat` |
 
+## Dữ liệu bổ sung, bộ đo và chạy trên HPC
+
+- `chay.sh`: bản Linux của `chay.ps1`. `--them`/`THEM`: thêm gói chỉ dùng cho train. `--cat-dau`/`CAT_DAU`: thêm bản hội thoại
+  bắt đầu từ câu hỏi sau, chống lối tắt "câu đầu cụ thể = từ chối". `HAU_TO`: đổi khi đổi gói `THEM` để không ghi đè đợt trước.
+- `them_tong_hop.py` (kd2, kd3) và `them_toan_bay.py` (kd4: toán có bước tính + câu bẫy, thay gói trước).
+- Bộ dev `danh_gia/nang_luc` được dùng để phân tích lỗi. Bộ khóa kín `danh_gia/khoa_v1` (451 câu, md5 trong `khoa.json`) chạy
+  bằng `KHOA=1`, **chỉ đọc điểm tổng**, không xem từng câu sai để sửa dữ liệu. `doi_chung` không tính vào điểm chung.
+
 ## Mở rộng sau
 
 - **Loss theo đoạn (trọng số theo `loai`)**: sau collator, nhãn khác -100 tạo thành các đoạn liên tiếp, đoạn thứ i ứng

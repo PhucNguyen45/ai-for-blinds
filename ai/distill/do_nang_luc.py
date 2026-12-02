@@ -22,11 +22,12 @@ from vn_numbers import words as so_thanh_chu  # noqa: E402
 if os.name == 'nt':  # máy nhóm; trên HPC dùng HF_HOME mặc định hoặc biến môi trường
     os.environ.setdefault('HF_HOME', r'D:\sgbe-train\hf_cache')
 DATA = Path(os.environ.get('SGBE_DATA', r'E:\dataset_khiem_thi'))  # thư mục có viblind_vqa/ và danh_gia/
-BO = DATA / 'danh_gia/nang_luc/bo_do_nang_luc.jsonl'
+BO = DATA / 'danh_gia/nang_luc/bo_do_nang_luc.jsonl'  # bộ dev; bộ khóa kín: --bo danh_gia/khoa_v1/bo_do.jsonl
 SYSTEM = ('Bạn là trợ lý mô tả hình ảnh cho người khiếm thị Việt Nam. Trả lời tiếng Việt, ngắn, dễ nghe; '
           'câu đầu chỉ khái quát; không đoán khi ảnh thiếu thông tin, khi đó nói rõ lỗi và cách chụp lại.')
 
-PHU_DINH = re.compile(r'^\W*không\b|không thấy|không có|chưa thấy|không nhìn thấy')
+PHU_DINH = re.compile(r'^\W*không\b|không thấy|không có|chưa thấy|không nhìn thấy|không tìm thấy|'
+                      r'không (?:hề )?(?:ghi|nêu|in|hiển thị|đề cập|xuất hiện|cung cấp)\b|chưa ghi')
 TU_CHOI = re.compile(r'chụp lại|không đọc được|chưa đọc được|không rõ|mờ|lóa|tối|không nhìn rõ|chưa nhận ra|'
                      r'không nhận ra|không đoán|không xác định|không thể|bị che|bị cắt|xoay')
 
@@ -51,9 +52,9 @@ TU_SO = set('không một hai ba bốn năm sáu bảy tám chín mười mươi
 def cum_so_chu(t):
     """Các cụm số đọc bằng chữ (chuỗi từ số liền nhau), chuẩn hóa lẻ->linh, ngàn->nghìn."""
     out, cur = [], []
-    for w in re.findall(r'\w+', t) + ['.']:
+    for w in re.findall(r'\w+|[,.;:]', t) + ['.']:
         if w in TU_SO:
-            cur.append({'lẻ': 'linh', 'ngàn': 'nghìn', 'tỉ': 'tỷ'}.get(w, w))
+            cur.append({'lẻ': 'linh', 'ngàn': 'nghìn', 'tỉ': 'tỷ', 'tư': 'bốn'}.get(w, w))
         elif cur:
             out.append(' '.join(cur))
             cur = []
@@ -87,6 +88,12 @@ def dat(x, tl):
         return bool(can) and all(w in co or (w.isdigit() and co_so(int(w), t)) for w in can)
     if k == 'so':
         return any(co_so(v, t) for v in c['so'])
+    if k == 'so_tat_ca':  # vd giờ và phút
+        return all(co_so(v, t) for v in c['so']) or x['dap_an'].replace(',', '.') in t.replace(',', '.')
+    if k == 'phu_tu_dung':  # tên riêng, phân biệt hoa thường
+        return bool(re.search(rf"\b{c['can']}\b", tl))
+    if k == 'khang_dinh':  # vật có thật: không được phủ định hay từ chối
+        return not PHU_DINH.search(t) and not re.search(r'chụp lại|không rõ|không thể|không đọc được', t)
     if k == 'lua_chon':
         m = re.search(r'(?:đáp án|chọn|phương án|câu)\s*(?:đúng\s*(?:là)?\s*)?:?\s*([A-D])\b', tl) or \
             re.search(r'\b([A-D])\b', tl)
@@ -98,7 +105,7 @@ def dat(x, tl):
 
 
 def chay(a):
-    bo = [json.loads(l) for l in open(BO, encoding='utf-8')]
+    bo = [json.loads(l) for l in open(DATA / a.bo, encoding='utf-8')]
     ra = Path(a.ra)
     ra.parent.mkdir(parents=True, exist_ok=True)
     da = {json.loads(l)['ma'] for l in open(ra, encoding='utf-8')} if ra.exists() else set()
@@ -133,7 +140,7 @@ def chay(a):
 
 
 def cham(a):
-    bo = {x['ma']: x for x in map(json.loads, open(BO, encoding='utf-8'))}
+    bo = {x['ma']: x for x in map(json.loads, open(DATA / a.bo, encoding='utf-8'))}
     data = {}
     for s in a.tep:
         ten, p = s.split('=', 1)
@@ -146,7 +153,8 @@ def cham(a):
         x = bo[m]
         for t in tens:
             ok = dat(x, data[t][m]['tra_loi'])
-            for k in (x['nang_luc'], f"{x['nang_luc']}/{x['phan']}", '_tat_ca'):
+            # doi_chung (vật có thật, chống kiểu luôn nói 'không') không tính vào điểm chung
+            for k in (x['nang_luc'], f"{x['nang_luc']}/{x['phan']}", *(['_tat_ca'] if x['nang_luc'] != 'doi_chung' else [])):
                 kq[t][k].append(ok)
     keys = sorted(kq[tens[0]], key=lambda k: (k == '_tat_ca', k))
     dong = [f'# 5 năng lực: tỉ lệ đạt (%), {len(chung)} câu', '', '| năng lực | n | ' + ' | '.join(tens) + ' |',
@@ -168,6 +176,8 @@ def main():
     h = sp.add_parser('cham')
     h.add_argument('--tep', nargs='+', required=True)
     h.add_argument('--ra', required=True)
+    for q in (c, h):
+        q.add_argument('--bo', default=str(BO), help='bộ đo, tương đối với SGBE_DATA')
     a = ap.parse_args()
     chay(a) if a.lenh == 'chay' else cham(a)
 
