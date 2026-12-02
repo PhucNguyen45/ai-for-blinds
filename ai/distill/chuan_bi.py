@@ -45,6 +45,7 @@ def main():
     ap.add_argument('--goi', required=True, help='thư mục gói xuat_distill_vN')
     ap.add_argument('--ra', required=True)
     ap.add_argument('--anh-goc', default='', help='thư mục chứa anh/ (mặc định: thư mục cha của gói)')
+    ap.add_argument('--them', nargs='*', default=[], help='gói bổ sung (chỉ lấy train), vd xuat_tong_hop của them_tong_hop.py')
     ap.add_argument('--bo-loai', nargs='*', default=[], help='bỏ các lượt có loai này')
     ap.add_argument('--toi-da', type=int, default=0, help='chỉ lấy N hội thoại train (chạy thử)')
     ap.add_argument('--seed', type=int, default=2711)
@@ -58,6 +59,11 @@ def main():
         src = goi / f'messages_{tap}.jsonl'
         tt['md5'][src.name] = hashlib.md5(src.read_bytes()).hexdigest()
         ds = [y for y in (chuyen(x, goc_anh, set(a.bo_loai)) for x in doc(src)) if y]
+        if tap == 'train':
+            for g in map(Path, a.them):
+                p = g / 'messages_train.jsonl'
+                tt['md5'][str(p)] = hashlib.md5(p.read_bytes()).hexdigest()
+                ds += [y for y in (chuyen(x, g.parent, set(a.bo_loai)) for x in doc(p)) if y]
         thieu = [y['anh'] for y in ds if not Path(y['anh']).exists()]
         if thieu:
             raise SystemExit(f'{tap}: thiếu {len(thieu)} ảnh, ví dụ {thieu[:3]}')

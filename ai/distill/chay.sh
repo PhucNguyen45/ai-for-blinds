@@ -4,6 +4,7 @@
 #
 #   GPU=1 GOI=~/sgbe/distill/data/viblind_vqa/xuat_distill_v3 TEN=kd1 sh ai/distill/chay.sh
 #
+# THEM="<gói bổ sung> ..." (vd xuat_tong_hop của them_tong_hop.py, chỉ thêm vào train)
 # Biến (mặc định): GPU=1  TEN=thu  BUOC=0 (0 = theo EPOCH)  EPOCH=1  SO_LUOT=200  TOI_DA=0  NANG_LUC=0
 #   PY=~/sgbe/distill/.venv/bin/python  GOC=~/sgbe/distill/ket_qua  SGBE_DATA=~/sgbe/distill/data
 set -e
@@ -13,7 +14,7 @@ NANG_LUC=${NANG_LUC:-0}
 PY=${PY:-$HOME/sgbe/distill/.venv/bin/python}; GOC=${GOC:-$HOME/sgbe/distill/ket_qua}
 export SGBE_DATA=${SGBE_DATA:-$HOME/sgbe/distill/data}
 DIR=$(cd "$(dirname "$0")" && pwd)
-TEN_GOI=$(basename "$GOI"); DU_LIEU=$GOC/$TEN_GOI/du_lieu; CHAY=$GOC/$TEN_GOI/$TEN
+TEN_GOI=$(basename "$GOI")${THEM:+_them}; DU_LIEU=$GOC/$TEN_GOI/du_lieu; CHAY=$GOC/$TEN_GOI/$TEN
 
 # GPU dùng chung: không chạy nếu GPU đã có tiến trình chiếm > 1 GB (người khác đang dùng).
 DUNG=$(nvidia-smi -i "$GPU" --query-gpu=memory.used --format=csv,noheader,nounits)
@@ -24,7 +25,8 @@ export CUDA_VISIBLE_DEVICES=$GPU PYTHONIOENCODING=utf-8
 
 buoc() { echo "== $1  $(date +%H:%M:%S)"; shift; "$PY" -X utf8 "$@"; }
 
-buoc "Dựng dữ liệu" "$DIR/chuan_bi.py" --goi "$GOI" --ra "$DU_LIEU" --toi-da "$TOI_DA"
+# shellcheck disable=SC2086
+buoc "Dựng dữ liệu" "$DIR/chuan_bi.py" --goi "$GOI" --ra "$DU_LIEU" --toi-da "$TOI_DA" ${THEM:+--them $THEM}
 [ "${BO_QUA_HUAN_LUYEN:-0}" = 1 ] || \
   buoc "Huấn luyện" "$DIR/huan_luyen.py" --du-lieu "$DU_LIEU/train.jsonl" --ra "$CHAY" --buoc "$BUOC" --epoch "$EPOCH"
 GOC_TL=$GOC/$TEN_GOI/goc_$SO_LUOT.jsonl
