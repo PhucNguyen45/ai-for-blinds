@@ -11,7 +11,8 @@ param(
     [int]$Buoc = 0,            # 0 = theo -Epoch
     [double]$Epoch = 1,
     [int]$SoLuot = 200,        # số lượt test để chấm (0 = toàn bộ)
-    [int]$ToiDa = 0,           # chỉ lấy N hội thoại train (0 = tất cả)
+    [int]$ToiDa = 0,
+    [double]$CatDau = 0,       # thêm bản hội thoại bắt đầu từ câu hỏi sau (chống lối tắt câu đầu = từ chối)           # chỉ lấy N hội thoại train (0 = tất cả)
     [string]$Python = "D:\sgbe-train\.venv\Scripts\python.exe",
     [string]$Goc = "D:\sgbe-train\distill",
     [string[]]$Them = @(),     # gói bổ sung chỉ thêm vào train (vd xuat_tong_hop của them_tong_hop.py)
@@ -33,7 +34,7 @@ function Invoke-Buoc([string]$moTa, [string[]]$thamSo) {
     if ($LASTEXITCODE -ne 0) { throw "Lỗi ở bước: $moTa (mã $LASTEXITCODE)" }
 }
 
-Invoke-Buoc "Dựng dữ liệu" @("$dir\chuan_bi.py", "--goi", $Goi, "--ra", $duLieu, "--toi-da", "$ToiDa") + $(if ($Them.Count) { @("--them") + $Them } else { @() })
+Invoke-Buoc "Dựng dữ liệu" @("$dir\chuan_bi.py", "--goi", $Goi, "--ra", $duLieu, "--toi-da", "$ToiDa", "--cat-dau", "$CatDau") + $(if ($Them.Count) { @("--them") + $Them } else { @() })
 if (-not $BoQuaHuanLuyen) {
     Invoke-Buoc "Huấn luyện" @("$dir\huan_luyen.py", "--du-lieu", "$duLieu\train.jsonl", "--ra", $chay,
         "--buoc", "$Buoc", "--epoch", "$Epoch")
