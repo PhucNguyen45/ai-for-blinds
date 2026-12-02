@@ -47,6 +47,9 @@ def main():
     ap.add_argument('--anh-goc', default='', help='thư mục chứa anh/ (mặc định: thư mục cha của gói)')
     ap.add_argument('--them', nargs='*', default=[], help='gói bổ sung (chỉ lấy train), vd xuat_tong_hop của them_tong_hop.py')
     ap.add_argument('--bo-loai', nargs='*', default=[], help='bỏ các lượt có loai này')
+    ap.add_argument('--cat-dau', type=float, default=0.0,
+                    help='tỉ lệ hội thoại train được thêm một bản bắt đầu từ một câu hỏi sau (bỏ lượt trước), '
+                         'để mô hình không học lối tắt "câu hỏi đầu cụ thể = ảnh lỗi, phải từ chối"')
     ap.add_argument('--toi-da', type=int, default=0, help='chỉ lấy N hội thoại train (chạy thử)')
     ap.add_argument('--seed', type=int, default=2711)
     a = ap.parse_args()
@@ -67,6 +70,16 @@ def main():
         thieu = [y['anh'] for y in ds if not Path(y['anh']).exists()]
         if thieu:
             raise SystemExit(f'{tap}: thiếu {len(thieu)} ảnh, ví dụ {thieu[:3]}')
+        if tap == 'train' and a.cat_dau:
+            r = random.Random(a.seed + 1)
+            them = []
+            for y in ds:
+                vt = [i for i, m in enumerate(y['messages']) if m['role'] == 'user'][1:]
+                if vt and r.random() < a.cat_dau:
+                    i = r.choice(vt)
+                    them.append({**y, 'id': f"{y['id']}_cat{i}", 'messages': y['messages'][:1] + y['messages'][i:]})
+            ds += them
+            tt['cat_dau'] = {'ti_le': a.cat_dau, 'so_ban_them': len(them)}
         if tap == 'train':
             random.Random(a.seed).shuffle(ds)
             if a.toi_da:

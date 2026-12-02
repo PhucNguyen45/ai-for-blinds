@@ -4,6 +4,7 @@
 #
 #   GPU=1 GOI=~/sgbe/distill/data/viblind_vqa/xuat_distill_v3 TEN=kd1 sh ai/distill/chay.sh
 #
+# CAT_DAU=0.5: thêm bản hội thoại bắt đầu từ câu hỏi sau (chống lối tắt câu đầu = từ chối)
 # THEM="<gói bổ sung> ..." (vd xuat_tong_hop của them_tong_hop.py, chỉ thêm vào train)
 # Biến (mặc định): GPU=1  TEN=thu  BUOC=0 (0 = theo EPOCH)  EPOCH=1  SO_LUOT=200  TOI_DA=0  NANG_LUC=0
 #   PY=~/sgbe/distill/.venv/bin/python  GOC=~/sgbe/distill/ket_qua  SGBE_DATA=~/sgbe/distill/data
@@ -26,7 +27,7 @@ export CUDA_VISIBLE_DEVICES=$GPU PYTHONIOENCODING=utf-8
 buoc() { echo "== $1  $(date +%H:%M:%S)"; shift; "$PY" -X utf8 "$@"; }
 
 # shellcheck disable=SC2086
-buoc "Dựng dữ liệu" "$DIR/chuan_bi.py" --goi "$GOI" --ra "$DU_LIEU" --toi-da "$TOI_DA" ${THEM:+--them $THEM}
+buoc "Dựng dữ liệu" "$DIR/chuan_bi.py" --goi "$GOI" --ra "$DU_LIEU" --toi-da "$TOI_DA" --cat-dau "${CAT_DAU:-0}" ${THEM:+--them $THEM}
 [ "${BO_QUA_HUAN_LUYEN:-0}" = 1 ] || \
   buoc "Huấn luyện" "$DIR/huan_luyen.py" --du-lieu "$DU_LIEU/train.jsonl" --ra "$CHAY" --buoc "$BUOC" --epoch "$EPOCH"
 GOC_TL=$GOC/$TEN_GOI/goc_$SO_LUOT.jsonl
