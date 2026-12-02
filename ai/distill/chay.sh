@@ -6,6 +6,8 @@
 #
 # CAT_DAU=0.5: thêm bản hội thoại bắt đầu từ câu hỏi sau (chống lối tắt câu đầu = từ chối)
 # THEM="<gói bổ sung> ..." (vd xuat_tong_hop của them_tong_hop.py, chỉ thêm vào train)
+# HAU_TO=them4: hậu tố thư mục kết quả khi đổi gói THEM, để không ghi đè du_lieu của đợt trước
+# KHOA=1: chấm thêm bộ đo khóa kín ($SGBE_DATA/danh_gia/khoa_v1), chỉ đọc điểm tổng
 # Biến (mặc định): GPU=1  TEN=thu  BUOC=0 (0 = theo EPOCH)  EPOCH=1  SO_LUOT=200  TOI_DA=0  NANG_LUC=0
 #   PY=~/sgbe/distill/.venv/bin/python  GOC=~/sgbe/distill/ket_qua  SGBE_DATA=~/sgbe/distill/data
 set -e
@@ -15,7 +17,7 @@ NANG_LUC=${NANG_LUC:-0}
 PY=${PY:-$HOME/sgbe/distill/.venv/bin/python}; GOC=${GOC:-$HOME/sgbe/distill/ket_qua}
 export SGBE_DATA=${SGBE_DATA:-$HOME/sgbe/distill/data}
 DIR=$(cd "$(dirname "$0")" && pwd)
-TEN_GOI=$(basename "$GOI")${THEM:+_them}; DU_LIEU=$GOC/$TEN_GOI/du_lieu; CHAY=$GOC/$TEN_GOI/$TEN
+TEN_GOI=$(basename "$GOI")${THEM:+_${HAU_TO:-them}}; DU_LIEU=$GOC/$TEN_GOI/du_lieu; CHAY=$GOC/$TEN_GOI/$TEN
 
 # GPU dùng chung: không chạy nếu GPU đã có tiến trình chiếm > 1 GB (người khác đang dùng).
 DUNG=$(nvidia-smi -i "$GPU" --query-gpu=memory.used --format=csv,noheader,nounits)
@@ -43,5 +45,11 @@ if [ "$NANG_LUC" = 1 ]; then
   set -- "e2b_goc=$GOC/nang_luc_e2b_goc.jsonl" "e2b_hoc_tro=$CHAY/nang_luc.jsonl"
   [ -f "$E4B" ] && set -- "$@" "e4b_app=$E4B"
   buoc "5 năng lực: chấm" "$DIR/do_nang_luc.py" cham --ra "$CHAY/nang_luc.md" --tep "$@"
+fi
+if [ "${KHOA:-0}" = 1 ]; then
+  BK=danh_gia/khoa_v1/bo_do.jsonl
+  buoc "Khóa kín: E2B gốc" "$DIR/do_nang_luc.py" chay --bo "$BK" --ra "$GOC/khoa_v1_e2b_goc.jsonl"
+  buoc "Khóa kín: học trò" "$DIR/do_nang_luc.py" chay --bo "$BK" --adapter "$CHAY/lora" --ra "$CHAY/khoa_v1.jsonl"
+  buoc "Khóa kín: chấm" "$DIR/do_nang_luc.py" cham --bo "$BK" --ra "$CHAY/khoa_v1.md"     --tep "e2b_goc=$GOC/khoa_v1_e2b_goc.jsonl" "e2b_hoc_tro=$CHAY/khoa_v1.jsonl"
 fi
 echo "== XONG $(date +%H:%M:%S)  báo cáo: $CHAY/bao_cao.md"
