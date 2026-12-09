@@ -46,6 +46,10 @@ class S {
   static const noCamera = 'Không tìm thấy camera. Bạn có thể chọn ảnh có sẵn trong Cài đặt.';
   static const pickCancelled = 'Đã huỷ chọn ảnh.';
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
+  static const askHint = 'Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới.';
+
+  /// Nói sau phần tóm tắt (thay cho [askHint] khi trang có tóm tắt): một câu gợi ý gộp.
+  static const detailHint = 'Muốn nghe chi tiết, chạm hai lần nút Nghe chi tiết. Muốn hỏi, chạm hai lần nút Hỏi.';
 
   // Lỗi mạng (khi máy chủ không trả về được câu thông báo của nó)
   static const errTimeout = 'Máy chủ trả lời quá lâu. Bạn thử chụp lại nhé.';
@@ -65,6 +69,8 @@ class S {
   static const resultTitle = 'Trang vừa chụp';
   static const repeat = 'Đọc lại';
   static const repeatSay = 'Đọc lại. Chạm hai lần để nghe lại mô tả trang.';
+  static const detail = 'Nghe chi tiết';
+  static const detailSay = 'Nghe chi tiết. Chạm hai lần để nghe mô tả đầy đủ của trang.';
   static const ask = 'Hỏi';
   static const askSay = 'Hỏi. Chạm hai lần để hỏi thêm về trang vừa chụp.';
   static const library = 'Thư viện';
@@ -84,6 +90,7 @@ class S {
   // Hướng dẫn chụp: lời nhắc khi đang ngắm (ngắn) và lời mời chụp lại sau khi chụp
   static String liveHint(CaptureIssue issue) => switch (issue) {
     CaptureIssue.dark => 'Hơi tối. Bạn đưa ra chỗ sáng hơn.',
+    CaptureIssue.tilt => 'Máy đang nghiêng. Bạn đặt máy song song với mặt bàn.',
     CaptureIssue.glare => 'Bị chói. Bạn nghiêng máy một chút.',
     CaptureIssue.blur => 'Ảnh đang mờ. Bạn đưa máy ra xa một chút.',
     CaptureIssue.shake => 'Bạn giữ yên máy.',
@@ -92,6 +99,7 @@ class S {
   static String retake(CaptureIssue issue) {
     final reason = switch (issue) {
       CaptureIssue.dark => 'Ảnh vừa chụp quá tối. Bạn bật đèn hoặc đưa ra chỗ sáng hơn',
+      CaptureIssue.tilt => 'Ảnh vừa chụp bị nghiêng. Bạn đặt máy song song với mặt bàn',
       CaptureIssue.glare => 'Ảnh vừa chụp bị chói. Bạn nghiêng máy hoặc tránh đèn rọi thẳng',
       CaptureIssue.blur => 'Ảnh vừa chụp bị mờ. Bạn giữ chắc máy, đưa ra xa một chút',
       CaptureIssue.shake => 'Máy bị rung lúc chụp. Bạn giữ yên máy',
@@ -108,7 +116,8 @@ class S {
     if (shots == 0) return captureStatsEmpty;
     int n(String key) => s[key] ?? 0;
     return 'Số liệu trên máy này: $shots lần chụp. Máy đánh giá hỏng: tối ${n('phone_dark')}, '
-        'chói ${n('phone_glare')}, mờ ${n('phone_blur')}; giữ lại ${n('phone_blocked')}. '
+        'nghiêng ${n('phone_tilt')}, chói ${n('phone_glare')}, mờ ${n('phone_blur')}, rung ${n('phone_shake')}; '
+        'giữ lại ${n('phone_blocked')}. '
         'Đã gửi: đọc được ${n('server_ok')}, máy chủ không đọc được ${n('server_unreadable')}.';
   }
 
@@ -138,6 +147,7 @@ class S {
   static const sttPrompt = 'Mời bạn nói.';
   static const listeningShown = 'Đang nghe…';
   static const sttNoMatch = 'Mình chưa nghe rõ. Bạn bấm nút âm lượng rồi nói lại nhé.';
+  static const askFollowUp = 'Muốn hỏi tiếp, bấm nút âm lượng hoặc chạm hai lần nút Nói câu hỏi.';
   static const sttNetwork =
       'Nhận giọng nói đang cần mạng mà mạng yếu. Bạn thử lại, hoặc tải gói nhận giọng nói '
       'tiếng Việt ngoại tuyến cho điện thoại.';
@@ -196,8 +206,8 @@ class S {
   static const advancedOpen = 'Cài đặt cho người hỗ trợ. Nút Quay lại ở mép dưới.';
   static const serverUrl = 'Địa chỉ máy chủ';
   static const serverUrlHint =
-      'Máy ảo dùng http://10.0.2.2:8000. Điện thoại thật dùng địa chỉ IP của laptop, '
-      'ví dụ http://192.168.1.15:8000';
+      'Mặc định là máy chủ của nhóm https://chickgroup-ai2.hpda.vn. Chạy với laptop: máy ảo dùng '
+      'http://10.0.2.2:8000, điện thoại thật dùng địa chỉ IP của laptop, ví dụ http://192.168.1.15:8000';
   static const checkServer = 'Kiểm tra kết nối';
   static const serverOkPrefix = 'Đã kết nối máy chủ.';
   static const serverModeMock = 'Máy chủ đang ở chế độ thử, câu trả lời chưa phải từ mô hình thật.';
@@ -210,6 +220,7 @@ class S {
   static const pageType = 'Loại trang';
   static const demoMode = 'Chế độ demo';
   static const demoModeHint = 'Không cần máy chủ, trả lời mẫu để thử giao diện';
+  static const demoSummary = 'Trang nói về cây xanh, có một hình vẽ cái cây.';
   static const demoDescription =
       'Đây là chế độ demo, ảnh không được gửi đi đâu. Trang có một đoạn văn về cây xanh '
       'và một hình vẽ cái cây có rễ, thân và lá. Rễ nằm dưới đất, thân ở giữa, lá ở trên cùng.';

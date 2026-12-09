@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../api/demo_api.dart';
 import '../library/library_data.dart';
+import '../reader/reader_controller.dart';
 
 /// Một mức tốc độ đọc chọn nhanh trong Cài đặt (thang của flutter_tts: 0,5 là bình thường).
 @immutable
@@ -16,15 +17,18 @@ class RatePreset {
 }
 
 /// Cài đặt lưu trên máy. Đổi địa chỉ máy chủ không phải build lại app.
-class SettingsStore extends ChangeNotifier implements LibraryCache {
+class SettingsStore extends ChangeNotifier implements LibraryCache, HintCounter {
   SettingsStore(this._prefs);
 
   static Future<SettingsStore> load() async => SettingsStore(await SharedPreferences.getInstance());
 
   final SharedPreferences _prefs;
 
-  /// Máy ảo Android nhìn thấy laptop ở 10.0.2.2. Điện thoại thật phải đổi sang IP LAN.
-  static const defaultServer = 'http://10.0.2.2:8000';
+  /// Mặc định là máy chủ HPC của nhóm (https, không cần chỉnh gì khi cài mới).
+  /// Đổi lúc build: `--dart-define=SGBE_SERVER=<url>` (hoặc `tool\kiem_va_build.ps1 -MayChu <url>`).
+  /// Chạy với laptop: máy ảo dùng http://10.0.2.2:8000, điện thoại thật nhập IP LAN của laptop trong Cài đặt.
+  /// Máy đã cài bản cũ vẫn giữ địa chỉ đã lưu.
+  static const defaultServer = String.fromEnvironment('SGBE_SERVER', defaultValue: 'https://chickgroup-ai2.hpda.vn');
   static const defaultRate = 0.5;
 
   /// Bốn mức chọn nhanh; chỉnh tinh từ 0,3 tới 1,0 ở phần cài đặt cho người hỗ trợ.
@@ -63,6 +67,10 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
     return _prefs.setString('capture_stats', jsonEncode(stats));
   }
 
+  /// Đã nghe gợi ý "chạm hai lần nút Hỏi" sau mô tả trang bao nhiêu lần.
+  @override
+  int get askHintCount => _prefs.getInt('ask_hint_count') ?? 0;
+
   /// Đã nghe lời hướng dẫn lần đầu chưa.
   bool get tutorialDone => _prefs.getBool('tutorial_done') ?? false;
 
@@ -88,6 +96,11 @@ class SettingsStore extends ChangeNotifier implements LibraryCache {
   Future<void> setSoundOn(bool v) => _set(() => _prefs.setBool('sound_on', v));
   Future<void> setVibrateOn(bool v) => _set(() => _prefs.setBool('vibrate_on', v));
   Future<void> setCaptureGuideOn(bool v) => _set(() => _prefs.setBool('capture_guide_on', v));
+
+  /// Không báo đổi cài đặt (không cần dựng lại giao diện).
+  @override
+  Future<void> setAskHintCount(int v) => _prefs.setInt('ask_hint_count', v);
+
   Future<void> setTutorialDone(bool v) => _set(() => _prefs.setBool('tutorial_done', v));
 
   /// Bản thư viện tải lần trước (JSON), để nghe khi mất mạng. Không báo đổi cài đặt.
