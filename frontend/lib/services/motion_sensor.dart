@@ -16,10 +16,15 @@ abstract class MotionSensor {
 
 class DeviceMotionSensor implements MotionSensor {
   @override
-  Stream<AccelSample> get accelerometer =>
-      accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-          .map((e) => AccelSample(e.x, e.y, e.z))
-          .handleError((_) {}); // máy không có cảm biến: bỏ qua
+  Stream<AccelSample> get accelerometer async* {
+    try {
+      await for (final e in accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)) {
+        yield AccelSample(e.x, e.y, e.z);
+      }
+    } catch (_) {
+      // Không có cảm biến/plugin (test, máy tính): không nhắc nghiêng.
+    }
+  }
 }
 
 /// Theo dõi gia tốc kế: góc nghiêng so với mặt bàn (độ).

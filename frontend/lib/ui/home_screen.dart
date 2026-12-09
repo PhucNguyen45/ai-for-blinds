@@ -122,8 +122,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _c.addListener(_syncGuide);
     _s.settings.addListener(_syncGuide);
     _s.capture.open();
-    _syncGuide();
     _listenVolumeKeys();
+    // ModalRoute chưa tra được trong initState; đợi frame đầu rồi mới bật hướng dẫn.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncGuide();
+    });
   }
 
   @override

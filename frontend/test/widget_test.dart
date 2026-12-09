@@ -70,6 +70,7 @@ void main() {
       haptics: Haptics(),
       library: library,
       speechInput: stt,
+      motion: FakeMotion(),
     );
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;

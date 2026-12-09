@@ -7,6 +7,7 @@ import 'package:sgbe/api/models.dart';
 import 'package:sgbe/capture/frame_quality.dart';
 import 'package:sgbe/library/library_data.dart';
 import 'package:sgbe/services/capture_source.dart';
+import 'package:sgbe/services/motion_sensor.dart';
 import 'package:sgbe/services/earcons.dart';
 import 'package:sgbe/services/platform_bridge.dart';
 import 'package:sgbe/services/speech.dart';
@@ -128,6 +129,11 @@ class FakeApi implements SgbeApi {
     final found = serverBooks?.where((b) => b.book == book).firstOrNull;
     return found == null ? const ApiFail('BOOK_NOT_FOUND', 'không có') : ApiOk(found);
   }
+}
+
+class FakeMotion implements MotionSensor {
+  @override
+  Stream<AccelSample> get accelerometer => const Stream<AccelSample>.empty();
 }
 
 class FakeCapture implements CaptureSource {
