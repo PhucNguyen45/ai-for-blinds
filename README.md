@@ -128,7 +128,7 @@ Ai sửa file này, theo lịch sử git. "(AI hỗ trợ)" là commit có ghi t
 
 | Ngày | Người | Việc | Commit |
 |---|---|---|---|
-| 28/11/2026 | Phúc yêu cầu, Claude làm | sửa cổng ảnh chặn nhầm hình nền đen, đo lại trên VizWiz | chưa commit |
+| 28/11/2026 | Phúc yêu cầu, Claude làm | sửa cổng ảnh chặn nhầm hình nền đen, đo lại trên VizWiz | `7303552` |
 | 27/11/2026 | Phúc (AI hỗ trợ) | docs: gộp 6 báo cáo đánh giá model thành 1, dọn nội dung cũ và link hỏng, ghi luồng sử dụng | `442be9d` |
 | 27/11/2026 | Phúc (AI hỗ trợ) | docs: định hướng mới, 12 quy tắc đầu ra của VLM, nhật ký 27/11 (chưa sửa prompt, calc, bộ sinh dữ liệu) | `a0cdcd9` |
 | 27/11/2026 | Toàn (AI hỗ trợ) | docs: gộp nhánh toan/* về toan/tich-hop, cập nhật bảng nhánh | `c20848d` |

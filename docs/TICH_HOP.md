@@ -171,7 +171,7 @@ Ai sửa file này, theo lịch sử git. "(AI hỗ trợ)" là commit có ghi t
 
 | Ngày | Người | Việc | Commit |
 |---|---|---|---|
-| 28/11/2026 | Phúc yêu cầu, Claude làm | cập nhật sau khi sửa cổng máy chủ chặn nhầm hình nền đen | chưa commit |
+| 28/11/2026 | Phúc yêu cầu, Claude làm | cập nhật sau khi sửa cổng máy chủ chặn nhầm hình nền đen | `7303552` |
 | 27/11/2026 | Phúc (AI hỗ trợ) | docs: gộp 6 báo cáo đánh giá model thành 1, dọn nội dung cũ và link hỏng, ghi luồng sử dụng | `442be9d` |
 | 26/11/2026 | Toàn (AI hỗ trợ) | Ghép nhánh phuc (26/11): báo cáo Gemma 4 E4B, sửa bộ chấm | `c112f7b` |
 | 26/11/2026 | Phúc (AI hỗ trợ) | fix(ai): sửa bộ chấm và kết quả Gemma trên dev; thêm b0g và báo cáo | `8ad80a9` |
