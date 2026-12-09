@@ -127,7 +127,9 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
     setState(() => _listening = false);
     switch (r) {
       case SttText(:final text):
-        await _c.ask(text);
+        final heard = await _c.ask(text);
+        // Câu trả lời đầu tiên của trang: nhắc cách hỏi tiếp ngay tại đây, không phải thoát ra.
+        if (heard && mounted && _c.turns.length == 1) await _c.announce(S.askFollowUp);
       case SttFail(:final message):
         await _c.warn(message);
       case SttCancelled():

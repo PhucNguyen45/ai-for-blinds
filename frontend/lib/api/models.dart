@@ -104,6 +104,20 @@ class DescribeResult {
 
   /// Ảnh hỏng hẳn (không đọc được / không hỗ trợ): mô tả là câu giải thích lý do.
   bool get wholeUnreadable => status == 'unreadable' || status == 'unsupported';
+
+  /// Tóm tắt dài nhất bằng chừng này phần bản đầy đủ thì mới đọc tóm tắt trước.
+  static const briefMaxRatio = 0.6;
+
+  /// Tóm tắt để đọc trước khi chụp xong (bản đầy đủ nghe sau bằng nút "Nghe chi tiết").
+  /// `null` khi không nên tách: không có tóm tắt, tóm tắt gần dài bằng bản đầy đủ, trang bị cắt ngắn,
+  /// không đọc được hoặc lỗi (những trường hợp đó đọc như cũ).
+  /// Bỏ nhãn "Chủ đề:" ở đầu (mô hình hay viết theo dàn ý của prompt).
+  String? get brief {
+    if (status != 'ok' || unreadable) return null;
+    final s = summary.replaceFirst(RegExp(r'^\s*(\d+\.\s*)?Chủ đề\s*:\s*', caseSensitive: false), '').trim();
+    if (s.isEmpty || s.length > description.length * briefMaxRatio) return null;
+    return s;
+  }
 }
 
 class AskTurn {

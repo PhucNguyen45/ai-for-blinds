@@ -16,6 +16,12 @@ List<String> splitSentences(String text) => [
     if (s.trim().isNotEmpty) s.trim(),
 ];
 
+/// Đếm số lần đã nghe gợi ý cách hỏi (lưu trong Cài đặt), để chỉ nhắc vài lần đầu.
+abstract class HintCounter {
+  int get askHintCount;
+  Future<void> setAskHintCount(int v);
+}
+
 /// Luồng chính của app: chụp → gửi → nghe, rồi hỏi tiếp trên cùng trang.
 ///
 /// Không phụ thuộc Flutter UI hay camera, nên test được bằng đồ giả.
@@ -25,6 +31,7 @@ class ReaderController extends ChangeNotifier {
     required this.speaker,
     required this.earcons,
     String Function()? pageType,
+    this.hints,
     this.waitingInterval = const Duration(seconds: 3),
     this.stillWorkingAfter = const Duration(seconds: 20),
     this.photoCheck,
@@ -56,6 +63,12 @@ class ReaderController extends ChangeNotifier {
   /// `server_ok`, `server_unreadable`.
   final void Function(String event) _onCaptureEvent;
 
+  /// `null`: không nhắc cách hỏi (test cũ, hoặc không lưu được).
+  final HintCounter? hints;
+
+  /// Gợi ý "chạm hai lần nút Hỏi" chỉ nói ở bấy nhiêu lần đầu.
+  static const askHintTimes = 3;
+
   /// Lần chụp ngay trước đã bị giữ lại: lần này gửi đi dù kết quả kiểm ra sao.
   bool _heldLastShot = false;
 
@@ -81,8 +94,15 @@ class ReaderController extends ChangeNotifier {
   String _pageText = '';
   List<String> _pageSentences = const [];
 
-  /// Câu mô tả trang gần nhất (đã kèm gợi ý chụp lại nếu có).
+  /// Câu mô tả trang gần nhất (đã kèm gợi ý chụp lại nếu có). Khớp với cái đang đọc:
+  /// tóm tắt khi trang vừa có tóm tắt, bản đầy đủ sau khi nghe chi tiết.
   List<String> get pageSentences => _pageSentences;
+
+  String _fullText = '';
+  bool _detailPending = false;
+
+  /// Trang vừa chụp mới đọc phần tóm tắt, chưa nghe bản đầy đủ: nút Đọc lại thành "Nghe chi tiết".
+  bool get hasDetail => _detailPending;
 
   String _errorText = '';
   String _errorScope = pageId;
@@ -153,13 +173,29 @@ class ReaderController extends ChangeNotifier {
       case ApiOk(:final value):
         if (fromCamera) _onCaptureEvent(value.wholeUnreadable ? 'server_unreadable' : 'server_ok');
         _last = value;
-        _pageText = _spokenFor(value);
-        _pageSentences = splitSentences(_pageText);
+        _fullText = _spokenFor(value);
+        final brief = value.brief;
+        _detailPending = brief != null;
+        _setPage(brief ?? _fullText);
         await earcons.play(Earcon.done);
-        await readText(_pageText, id: pageId);
+        final heard = await readText(_pageText, id: pageId);
+        if (heard && value.canAsk) await _hintAsk(brief != null ? S.detailHint : S.askHint);
       case ApiFail(:final message):
         await fail(message);
     }
+  }
+
+  /// Đọc xong mô tả đầu: nhắc cách nghe chi tiết / hỏi, chỉ ở vài lần đầu.
+  Future<void> _hintAsk(String hint) async {
+    final h = hints;
+    if (h == null || h.askHintCount >= askHintTimes) return;
+    await h.setAskHintCount(h.askHintCount + 1);
+    await speaker.speak(hint);
+  }
+
+  void _setPage(String text) {
+    _pageText = text;
+    _pageSentences = splitSentences(text);
   }
 
   /// Lỗi khiến ảnh bị giữ lại để chụp lại, hoặc `null` nếu nên gửi đi.
@@ -196,11 +232,12 @@ class ReaderController extends ChangeNotifier {
   }
 
   /// Hỏi tiếp về trang vừa chụp, gửi kèm các lượt hỏi trước (hợp đồng API v1 `/v1/ask`).
-  Future<void> ask(String question) async {
+  /// Trả về `true` nếu đã đọc hết câu trả lời (không bị chạm ngắt, không lỗi).
+  Future<bool> ask(String question) async {
     final last = _last;
-    if (last == null) return warn(S.askNeedPage);
-    if (!last.canAsk) return warn(S.askCannot);
-    if (busy) return announce(S.working);
+    if (last == null) return _no(warn(S.askNeedPage));
+    if (!last.canAsk) return _no(warn(S.askCannot));
+    if (busy) return _no(announce(S.working));
 
     _pendingQuestion = question;
     _stopReadingState();
@@ -213,16 +250,23 @@ class ReaderController extends ChangeNotifier {
       case ApiOk(:final value):
         _turns.add(AskTurn(question, value.answer));
         await earcons.play(Earcon.done);
-        await readText(value.answer, id: answerId);
+        return readText(value.answer, id: answerId);
       case ApiFail(:final message):
         await fail(message, scope: answerId);
+        return false;
     }
+  }
+
+  static Future<bool> _no(Future<void> f) async {
+    await f;
+    return false;
   }
 
   /// Đọc một đoạn theo từng câu; màn hình tô vàng câu [sentenceIndex].
   /// Chạm bất kỳ (hoặc câu nói khác chen vào) thì dừng ngay.
   /// [intro] (vd "Trang 42.") được đọc trước, không tô vàng.
-  Future<void> readText(String text, {required String id, String? intro}) async {
+  /// Trả về `true` nếu đọc hết, `false` nếu bị ngắt giữa chừng.
+  Future<bool> readText(String text, {required String id, String? intro}) async {
     final token = ++_speechToken;
     final sentences = splitSentences(text);
     _readingId = id;
@@ -230,22 +274,28 @@ class ReaderController extends ChangeNotifier {
     _setStatus(ReaderStatus.speaking, force: true);
     if (intro != null) {
       await _say(intro);
-      if (token != _speechToken) return;
+      if (token != _speechToken) return false;
     }
     for (var i = 0; i < sentences.length; i++) {
-      if (token != _speechToken) return;
+      if (token != _speechToken) return false;
       _sentenceIndex = i;
       notifyListeners();
       await _say(sentences[i]);
     }
-    if (token != _speechToken) return;
+    if (token != _speechToken) return false;
     _sentenceIndex = -1;
     _setStatus(ReaderStatus.idle, force: true);
+    return true;
   }
 
-  /// Đọc lại mô tả gần nhất.
+  /// Nút mép dưới bên trái: trang vừa có tóm tắt thì đọc bản đầy đủ ("Nghe chi tiết"),
+  /// còn lại đọc lại mô tả gần nhất.
   Future<void> repeat() async {
     if (_last == null) return warn(S.nothingToRepeat);
+    if (_detailPending) {
+      _detailPending = false;
+      _setPage(_fullText);
+    }
     await readText(_pageText, id: pageId);
   }
 

@@ -155,6 +155,88 @@ void main() {
     expect(c.errorScope, ReaderController.answerId);
   });
 
+  group('gợi ý cách hỏi (chỉ vài lần đầu)', () {
+    test('đọc xong mô tả: nhắc hỏi chi tiết, tối đa 3 lần', () async {
+      final hints = MemoryHints();
+      c = ReaderController(api: () => api, speaker: speaker, earcons: earcons, hints: hints);
+      await c.describe(image);
+      expect(speaker.spoken.last, S.askHint);
+      expect(hints.askHintCount, 1);
+      await c.describe(image);
+      await c.describe(image);
+      await c.describe(image);
+      expect(hints.askHintCount, 3);
+      expect(speaker.spoken.where((s) => s == S.askHint).length, 3);
+    });
+
+    test('không nhắc khi ảnh hỏng, lỗi, hoặc người dùng đã chạm dừng', () async {
+      final hints = MemoryHints();
+      c = ReaderController(api: () => api, speaker: speaker, earcons: earcons, hints: hints);
+      api.next = FakeApi.ok(description: 'Ảnh mờ.', unreadable: true);
+      await c.describe(image);
+      expect(speaker.spoken, isNot(contains(S.askHint)));
+
+      api.next = const ApiFail('NETWORK', 'Mất mạng.');
+      await c.describe(image);
+      expect(speaker.spoken, isNot(contains(S.askHint)));
+
+      api.next = FakeApi.ok(description: 'Câu một. Câu hai.');
+      speaker.hold = Completer<void>();
+      unawaited(c.describe(image));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final h = speaker.hold!;
+      speaker.hold = null;
+      await c.stopSpeaking();
+      h.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(speaker.spoken, isNot(contains(S.askHint)));
+      expect(hints.askHintCount, 0);
+    });
+  });
+
+  group('tóm tắt trước, nghe chi tiết sau', () {
+    const full = 'Câu một của bản đầy đủ. Câu hai. Câu ba. Câu bốn dài hơn một chút để bản đầy đủ dài hẳn.';
+
+    test('có tóm tắt ngắn: chỉ đọc tóm tắt (bỏ nhãn "Chủ đề:"), chữ hiện khớp; Nghe chi tiết đọc bản đầy đủ', () async {
+      final hints = MemoryHints();
+      c = ReaderController(api: () => api, speaker: speaker, earcons: earcons, hints: hints);
+      api.next = FakeApi.ok(description: full, summary: 'Chủ đề: Trang có một lược đồ.');
+      await c.describe(image);
+      expect(speaker.spoken[speaker.spoken.length - 2], 'Trang có một lược đồ.');
+      expect(speaker.spoken.last, S.detailHint);
+      expect(speaker.spoken, isNot(contains('Câu một của bản đầy đủ.')));
+      expect(c.pageSentences, ['Trang có một lược đồ.']);
+      expect(c.hasDetail, isTrue);
+
+      await c.repeat();
+      expect(c.hasDetail, isFalse);
+      expect(speaker.spoken.last, 'Câu bốn dài hơn một chút để bản đầy đủ dài hẳn.');
+      expect(c.pageSentences, splitSentences(full));
+      speaker.spoken.clear();
+      await c.repeat();
+      expect(speaker.spoken.first, 'Câu một của bản đầy đủ.', reason: 'sau đó Đọc lại đọc lại bản đầy đủ');
+    });
+
+    test('tóm tắt gần dài bằng bản đầy đủ, hoặc không có: đọc bản đầy đủ như cũ', () async {
+      api.next = FakeApi.ok(description: 'Trang có một lược đồ.', summary: 'Trang có một lược đồ nhỏ.');
+      await c.describe(image);
+      expect(c.hasDetail, isFalse);
+      expect(speaker.spoken.last, 'Trang có một lược đồ.');
+
+      api.next = FakeApi.ok(description: full);
+      await c.describe(image);
+      expect(c.hasDetail, isFalse);
+      expect(speaker.spoken.last, 'Câu bốn dài hơn một chút để bản đầy đủ dài hẳn.');
+    });
+
+    test('ảnh có chỗ không đọc được: không tách tóm tắt, giữ gợi ý chụp lại', () async {
+      api.next = FakeApi.ok(description: full, summary: 'Trang mờ.', unreadable: true);
+      await c.describe(image);
+      expect(c.hasDetail, isFalse);
+      expect(speaker.spoken.last, endsWith(S.unreadableHint.split('. ').last));
+    });
+  });
+
   test('tách câu tiếng Việt', () {
     expect(splitSentences('Trang 42. Có hình vẽ… Hết!\nDòng mới'), ['Trang 42.', 'Có hình vẽ…', 'Hết!', 'Dòng mới']);
     expect(splitSentences('Số 3.5 giữ nguyên.'), ['Số 3.5 giữ nguyên.']);

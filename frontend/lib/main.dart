@@ -51,6 +51,7 @@ Future<void> main() async {
     photoCheck: checkPhoto,
     guideOn: () => settings.captureGuideOn,
     onCaptureEvent: (event) => unawaited(settings.countCapture(event)),
+    hints: settings,
   );
   final services = AppServices(
     controller: controller,

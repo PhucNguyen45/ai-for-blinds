@@ -11,6 +11,7 @@ import 'package:sgbe/services/earcons.dart';
 import 'package:sgbe/services/platform_bridge.dart';
 import 'package:sgbe/services/speech.dart';
 import 'package:sgbe/services/speech_input.dart';
+import 'package:sgbe/reader/reader_controller.dart';
 
 class FakeSpeaker implements Speaker {
   final spoken = <String>[];
@@ -64,12 +65,15 @@ class FakeApi implements SgbeApi {
 
   static ApiResult<DescribeResult> ok({
     String description = 'Trang có một lược đồ.',
+    String summary = '',
     bool unreadable = false,
     String status = 'ok',
+    bool? canAsk,
   }) => ApiOk(
     DescribeResult(
       imageId: 'b9b1d4985e464bbb',
       description: description,
+      summary: summary,
       pageType: 'map',
       unreadable: unreadable,
       model: 'mock',
@@ -77,6 +81,7 @@ class FakeApi implements SgbeApi {
       latencyMs: 10,
       cached: false,
       status: status,
+      canAsk: canAsk ?? (!unreadable && status != 'error'),
     ),
   );
 
@@ -277,3 +282,14 @@ class MemoryLibraryCache implements LibraryCache {
   @override
   Future<void> setLibraryCache(String json) async => libraryCache = json;
 }
+
+class MemoryHints implements HintCounter {
+  @override
+  int askHintCount = 0;
+
+  @override
+  Future<void> setAskHintCount(int v) async {
+    askHintCount = v;
+  }
+}
+

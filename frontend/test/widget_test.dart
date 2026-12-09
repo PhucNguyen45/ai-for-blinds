@@ -300,7 +300,8 @@ void main() {
       expect(speaker.spoken, contains(S.sttPrompt), reason: 'mời nói trước khi mở micro');
       expect(api.lastQuestion, FakeSpeechInput.macDinh);
       expect(api.lastAskImageId, 'b9b1d4985e464bbb');
-      expect(speaker.spoken.last, 'Trả lời.');
+      expect(speaker.spoken, contains('Trả lời.'));
+      expect(speaker.spoken.last, S.askFollowUp, reason: 'sau câu trả lời đầu nhắc hỏi tiếp');
       expect(inReading(find.textContaining('Trả lời.', findRichText: true)), findsOneWidget);
       expect(find.text(FakeSpeechInput.macDinh), findsOneWidget, reason: 'câu hỏi hiện thành bong bóng');
 
