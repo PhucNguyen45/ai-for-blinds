@@ -24,6 +24,7 @@ node_modules/
 # Editors / OS
 .vscode/
 .idea/
+.claude/
 .DS_Store
 Thumbs.db
 
@@ -51,6 +52,9 @@ Thumbs.db
 
 # Local review archive
 /foundation-review.tar.gz
+
+# Unsloth (sinh ra khi chạy ai/distill từ thư mục gốc)
+unsloth_compiled_cache/
 
 # DỮ LIỆU CHỈ GIỮ Ở MÁY TÁC GIẢ (dùng để fine-tune; đưa ra demo là model đã fine-tune, không phải dữ liệu).
 # Gồm benchmark/ảnh/ground truth (synthetic, candidates, textbook), manifest và đầu ra mô hình trên từng mẫu.
