@@ -10,7 +10,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-enum CaptureIssue { dark, glare, blur, shake }
+enum CaptureIssue { dark, tilt, glare, blur, shake }
 
 /// Ảnh xám 8 bit, xếp theo hàng, không có phần đệm.
 class GrayImage {

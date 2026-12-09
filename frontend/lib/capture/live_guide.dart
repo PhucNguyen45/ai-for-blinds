@@ -75,6 +75,7 @@ class LiveGuide {
 
 /// Chuyển chuỗi khung hình thành lỗi quan trọng nhất của từng khung.
 /// Thứ tự ưu tiên: tối, rung (khi đang rung thì khung nhòe là hệ quả), rồi chói và mờ.
+/// Nghiêng do cảm biến gia tốc kế quyết định ở CaptureCoach (không từ ảnh).
 class FrameAnalyzer {
   FrameAnalyzer([this.thresholds = const FrameThresholds()]);
 

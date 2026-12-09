@@ -8,6 +8,7 @@ class CaptureCoach {
     required this.aiming,
     required this.mayInterrupt,
     required this.onSignal,
+    this.isTilted,
     Duration Function()? clock,
     LiveGuide? guide,
   }) : _guide = guide ?? LiveGuide(),
@@ -20,6 +21,9 @@ class CaptureCoach {
   /// để không lặp lời nhắc ngay sau mỗi câu nói.
   final bool Function() mayInterrupt;
 
+  /// Máy đang nghiêng rõ (gia tốc kế). Độc lập với khung hình; null = không có cảm biến.
+  final bool Function()? isTilted;
+
   final void Function(GuideSignal signal) onSignal;
   final Duration Function() _clock;
   final LiveGuide _guide;
@@ -31,7 +35,11 @@ class CaptureCoach {
       _guide.reset();
       return;
     }
-    final issue = _analyzer.analyze(frame);
+    var issue = _analyzer.analyze(frame);
+    // Tối thì sửa ánh sáng trước; còn lại nếu máy nghiêng thì nhắc đặt phẳng trước (dễ sửa, độc lập mờ/rung).
+    if (issue != CaptureIssue.dark && (isTilted?.call() ?? false)) {
+      issue = CaptureIssue.tilt;
+    }
     if (!mayInterrupt()) return;
     final signal = _guide.onFrame(issue, _clock());
     if (signal != null) onSignal(signal);
