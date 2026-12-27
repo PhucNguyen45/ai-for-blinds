@@ -2,8 +2,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sgbe/reader/framing_guide.dart';
-import 'package:sgbe/strings.dart';
+import 'package:tnp_vision/reader/framing_guide.dart';
+import 'package:tnp_vision/strings.dart';
 
 /// Khung Y giả: [pixel] trả về độ sáng tại (x, y). [pad] thêm byte thừa cuối mỗi hàng như camera thật.
 LumaFrame frame(int w, int h, int Function(int x, int y) pixel, {int pad = 0}) {

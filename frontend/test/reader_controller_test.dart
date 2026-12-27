@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sgbe/api/models.dart';
-import 'package:sgbe/reader/reader_controller.dart';
-import 'package:sgbe/services/earcons.dart';
-import 'package:sgbe/strings.dart';
+import 'package:tnp_vision/api/models.dart';
+import 'package:tnp_vision/reader/reader_controller.dart';
+import 'package:tnp_vision/services/earcons.dart';
+import 'package:tnp_vision/strings.dart';
 
 import 'fakes.dart';
 

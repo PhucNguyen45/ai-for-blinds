@@ -116,7 +116,7 @@ abstract class LibraryCache {
 class ApiLibrarySource implements LibrarySource {
   ApiLibrarySource({required this.api, required this.cache, this.fallback = const AssetLibrarySource()});
 
-  final SgbeApi Function() api;
+  final TnpVisionApi Function() api;
   final LibraryCache cache;
   final LibrarySource fallback;
 

@@ -8,9 +8,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:sgbe/api/api_client.dart';
-import 'package:sgbe/api/models.dart';
-import 'package:sgbe/strings.dart';
+import 'package:tnp_vision/api/api_client.dart';
+import 'package:tnp_vision/api/models.dart';
+import 'package:tnp_vision/strings.dart';
 
 String fixture(String name) => File('test/fixtures/$name').readAsStringSync();
 

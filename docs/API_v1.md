@@ -1,4 +1,4 @@
-# Hợp đồng API v1 — SgBe
+# Hợp đồng API v1 — TNP Vision
 
 Người viết và giữ: Nam. Nội dung trường `description`/`answer`: Toàn. Người dùng: Phúc (app Flutter).
 Mọi thay đổi hợp đồng phải qua pull request có cả ba người duyệt.

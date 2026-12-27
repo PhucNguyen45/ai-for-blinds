@@ -62,11 +62,11 @@ jobs:
         run: pytest -q
 
       - name: Build Docker image (gồm module AI)
-        run: docker build -f backend/Dockerfile -t sgbe-backend .
+        run: docker build -f backend/Dockerfile -t tnp-vision-backend .
 
       - name: Image chạy được và nạp được module AI
         run: |
-          docker run --rm -e VLM_MODE=ai sgbe-backend python -c "from app import ai_bridge; ai_bridge._pipeline(); print('ok')"
+          docker run --rm -e VLM_MODE=ai tnp-vision-backend python -c "from app import ai_bridge; ai_bridge._pipeline(); print('ok')"
 
   ai:
     runs-on: ubuntu-latest

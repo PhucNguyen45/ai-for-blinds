@@ -1,4 +1,4 @@
-# Tích hợp hệ thống SgBe (nhánh `toan/tich-hop`)
+# Tích hợp hệ thống TNP Vision (nhánh `toan/tich-hop`)
 
 Người ghép: Toàn, 25/11/2026. Ghép ba nhánh thành một hệ chạy thông:
 

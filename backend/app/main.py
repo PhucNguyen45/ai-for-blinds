@@ -1,4 +1,4 @@
-"""SgBe API v1.
+"""TNP Vision API v1.
 
 Chạy: cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 Tài liệu tương tác: http://<máy>:8000/docs
@@ -28,7 +28,7 @@ from .repetition import cut_repetition
 from .speech import clean_for_speech
 from .vlm import VLMError, VLMTimeout, get_vlm, parse_describe_output
 
-app = FastAPI(title="SgBe API", version="1.0.0", description="Trợ lý đọc học liệu cho học sinh khiếm thị")
+app = FastAPI(title="TNP Vision API", version="1.0.0", description="Trợ lý đọc học liệu cho học sinh khiếm thị")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 UNREADABLE_FALLBACK = "Mình chưa đọc được trang này. Bạn thử chụp lại, giữ máy thẳng và đủ sáng nhé."

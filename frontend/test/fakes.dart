@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:sgbe/api/api_client.dart';
-import 'package:sgbe/api/models.dart';
-import 'package:sgbe/library/library_data.dart';
-import 'package:sgbe/reader/framing_guide.dart';
-import 'package:sgbe/reader/reader_controller.dart';
-import 'package:sgbe/services/capture_source.dart';
-import 'package:sgbe/services/earcons.dart';
-import 'package:sgbe/services/motion_sensor.dart';
-import 'package:sgbe/services/platform_bridge.dart';
-import 'package:sgbe/services/speech.dart';
-import 'package:sgbe/services/speech_input.dart';
+import 'package:tnp_vision/api/api_client.dart';
+import 'package:tnp_vision/api/models.dart';
+import 'package:tnp_vision/library/library_data.dart';
+import 'package:tnp_vision/reader/framing_guide.dart';
+import 'package:tnp_vision/reader/reader_controller.dart';
+import 'package:tnp_vision/services/capture_source.dart';
+import 'package:tnp_vision/services/earcons.dart';
+import 'package:tnp_vision/services/motion_sensor.dart';
+import 'package:tnp_vision/services/platform_bridge.dart';
+import 'package:tnp_vision/services/speech.dart';
+import 'package:tnp_vision/services/speech_input.dart';
 
 class FakeSpeaker implements Speaker {
   final spoken = <String>[];
@@ -54,7 +54,7 @@ class FakeEarcons implements EarconPlayer {
   Future<void> play(Earcon earcon) async => played.add(earcon);
 }
 
-class FakeApi implements SgbeApi {
+class FakeApi implements TnpVisionApi {
   FakeApi({ApiResult<DescribeResult>? next}) : next = next ?? ok();
 
   ApiResult<DescribeResult> next;

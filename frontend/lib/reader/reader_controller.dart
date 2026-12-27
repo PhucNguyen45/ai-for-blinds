@@ -40,7 +40,7 @@ class ReaderController extends ChangeNotifier {
   static const answerId = 'answer';
 
   /// Lấy API theo cài đặt hiện tại (máy chủ thật hoặc demo) ở mỗi lần gọi.
-  final SgbeApi Function() api;
+  final TnpVisionApi Function() api;
   final String Function() _pageType;
   final Speaker speaker;
   final EarconPlayer earcons;

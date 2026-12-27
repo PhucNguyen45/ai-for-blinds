@@ -61,7 +61,7 @@ class OpenAICompatVLM:
             if settings.vlm_api_key:
                 headers["Authorization"] = f"Bearer {settings.vlm_api_key}"
             if "openrouter.ai" in settings.vlm_base_url:
-                headers["X-Title"] = "SgBe NCKH"
+                headers["X-Title"] = "TNP Vision NCKH"
             self._client = httpx.AsyncClient(
                 base_url=settings.vlm_base_url,
                 headers=headers,

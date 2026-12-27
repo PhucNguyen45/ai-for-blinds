@@ -6,12 +6,12 @@
 class S {
   S._();
 
-  static const appName = 'SgBe';
+  static const appName = 'TNP Vision';
 
   // Khởi động và hướng dẫn
-  static const greeting = 'SgBe sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
+  static const greeting = 'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
   static const tutorial =
-      'Chào bạn, đây là SgBe, trợ lý đọc sách giáo khoa. '
+      'Chào bạn, đây là TNP Vision, trợ lý đọc sách giáo khoa. '
       'Chạm một lần vào bất kỳ đâu để nghe tên nút. Chạm hai lần để dùng nút đó. '
       'Giữa màn hình là vùng chụp. Bấm nút âm lượng để chụp nhanh. '
       'Mép dưới có ba nút: Đọc lại, Hỏi, và Thư viện. '
@@ -41,7 +41,7 @@ class S {
   static const cameraNotReady = 'Camera chưa sẵn sàng. Bạn thử lại sau giây lát.';
   static const cameraOpening = 'Đang mở camera…';
   static const cameraDenied =
-      'SgBe chưa được phép dùng camera. Bạn mở cài đặt điện thoại và cấp quyền camera cho SgBe.';
+      'TNP Vision chưa được phép dùng camera. Bạn mở cài đặt điện thoại và cấp quyền camera cho TNP Vision.';
   static const noCamera = 'Không tìm thấy camera. Bạn có thể chọn ảnh có sẵn trong Cài đặt.';
   static const pickCancelled = 'Đã huỷ chọn ảnh.';
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
@@ -121,7 +121,7 @@ class S {
   static const sttNetwork =
       'Nhận giọng nói đang cần mạng mà mạng yếu. Bạn thử lại, hoặc tải gói nhận giọng nói '
       'tiếng Việt ngoại tuyến cho điện thoại.';
-  static const sttPermission = 'SgBe chưa được phép dùng micro. Bạn cấp quyền micro cho SgBe trong cài đặt điện thoại.';
+  static const sttPermission = 'TNP Vision chưa được phép dùng micro. Bạn cấp quyền micro cho TNP Vision trong cài đặt điện thoại.';
   static const sttLanguage =
       'Điện thoại chưa có nhận giọng nói tiếng Việt. Bạn vào cài đặt Google, mục Giọng nói, '
       'tải tiếng Việt.';

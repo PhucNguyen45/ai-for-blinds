@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 /// - nhận sự kiện nút âm lượng để chụp,
 /// - mở trang cài đặt giọng đọc của hệ thống.
 class PlatformBridge {
-  static const _keys = EventChannel('vn.nckh.sgbe/volume_keys');
-  static const _methods = MethodChannel('vn.nckh.sgbe/system');
+  static const _keys = EventChannel('vn.nckh.tnpvision/volume_keys');
+  static const _methods = MethodChannel('vn.nckh.tnpvision/system');
 
   Stream<String>? _volume;
 

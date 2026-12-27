@@ -45,8 +45,8 @@ abstract class SpeechInput {
 
 /// Dùng SpeechRecognizer có sẵn của Android (MainActivity.kt), tiếng Việt.
 class AndroidSpeechInput implements SpeechInput {
-  static const _methods = MethodChannel('vn.nckh.sgbe/stt');
-  static const _partials = EventChannel('vn.nckh.sgbe/stt_partial');
+  static const _methods = MethodChannel('vn.nckh.tnpvision/stt');
+  static const _partials = EventChannel('vn.nckh.tnpvision/stt_partial');
 
   Stream<String>? _stream;
 

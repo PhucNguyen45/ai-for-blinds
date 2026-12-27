@@ -1,4 +1,4 @@
-# SgBe — app Android
+# TNP Vision — app Android
 
 App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằng giọng tiếng Việt, hỏi thêm về trang, nghe sách đã số hóa. Người phụ trách: Toàn (Mảng C).
 
@@ -40,10 +40,10 @@ APK cho điện thoại thật: `build\app\outputs\flutter-apk\app-arm64-v8a-rel
 2. Chạy app:
    ```
    flutter run                              # có máy chủ
-   flutter run --dart-define=SGBE_DEMO=true # không có máy chủ: bật sẵn chế độ demo
+   flutter run --dart-define=TNP_DEMO=true # không có máy chủ: bật sẵn chế độ demo
    ```
 3. Cài đặt → **Cho người hỗ trợ**:
-   - Mặc định (cài mới): máy chủ HPC của nhóm `https://chickgroup-ai2.hpda.vn`, cài là dùng được, không cần chỉnh gì. Máy đã cài bản cũ vẫn giữ địa chỉ đã lưu: đổi tay sang địa chỉ này. Build với máy chủ khác: `--dart-define=SGBE_SERVER=<url>` hoặc `tool\kiem_va_build.ps1 -MayChu <url>`.
+   - Mặc định (cài mới): máy chủ HPC của nhóm `https://chickgroup-ai2.hpda.vn`, cài là dùng được, không cần chỉnh gì. Máy đã cài bản SgBe cũ: TNP Vision có mã app khác (`vn.nckh.tnpvision`) nên cài thành app riêng, cài đặt về mặc định; gỡ SgBe đi để khỏi nhầm. Build với máy chủ khác: `--dart-define=TNP_SERVER=<url>` hoặc `tool\kiem_va_build.ps1 -MayChu <url>`.
    - Dùng laptop thay HPC — máy ảo Android: nhập `http://10.0.2.2:8000`.
    - Điện thoại thật cùng Wi-Fi: nhập IP LAN của laptop, ví dụ `http://192.168.1.15:8000`. Có thể phải mở cổng 8000 trên Windows Firewall.
    - Chạm **Kiểm tra kết nối**: app đọc to kết quả.
@@ -95,7 +95,7 @@ lib/
     library_screen.dart     Thư viện, đọc sách
     settings_screen.dart    Cài đặt, Cài đặt cho người hỗ trợ
     theme.dart              màu, phông
-android/app/src/main/kotlin/vn/nckh/sgbe/MainActivity.kt   bắt nút âm lượng
+android/app/src/main/kotlin/vn/nckh/tnpvision/MainActivity.kt   bắt nút âm lượng
 android/app/proguard-rules.pro   luật giữ lớp cho bản release (thiếu thì app treo khi mở)
 assets/audio/               âm báo, sinh bằng tool/tao_am_bao.py
 assets/fonts/               Be Vietnam Pro (SIL OFL 1.1)

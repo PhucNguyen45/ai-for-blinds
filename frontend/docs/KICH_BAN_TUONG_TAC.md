@@ -1,4 +1,4 @@
-# Kịch bản tương tác bằng lời — app SgBe
+# Kịch bản tương tác bằng lời — app TNP Vision
 
 Người phụ trách: Toàn (Mảng C). Bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`), thay bản MVP 19/10.
 
@@ -41,8 +41,8 @@ Người dùng không nhìn màn hình. Mỗi bước ghi rõ người dùng **l
 | Bước | Người dùng | App nói | Âm |
 |---|---|---|---|
 | 1 | Mở app | Màn hình chờ nền tối (không chớp trắng), rồi vào thẳng camera | — |
-| 2 | — | Lần đầu: lời hướng dẫn đầy đủ ("Chào bạn, đây là SgBe… Chạm một lần để nghe tên nút. Chạm hai lần để dùng…"). Từ lần hai: "SgBe sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách." | — |
-| 3 | (Android hỏi quyền camera) Từ chối, rồi chụp | "SgBe chưa được phép dùng camera…"; vùng chụp hiện thẻ lỗi | lỗi |
+| 2 | — | Lần đầu: lời hướng dẫn đầy đủ ("Chào bạn, đây là TNP Vision… Chạm một lần để nghe tên nút. Chạm hai lần để dùng…"). Từ lần hai: "TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách." | — |
+| 3 | (Android hỏi quyền camera) Từ chối, rồi chụp | "TNP Vision chưa được phép dùng camera…"; vùng chụp hiện thẻ lỗi | lỗi |
 
 Nghe lại hướng dẫn: chạm hai lần **Trợ giúp** (góc trên phải), hoặc Cài đặt → Cho người hỗ trợ → Nghe lại hướng dẫn.
 

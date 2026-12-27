@@ -6,7 +6,7 @@ import 'models.dart';
 
 /// Trả lời mẫu, không gửi ảnh đi đâu. Dùng để thử giao diện và âm báo
 /// khi chưa có máy chủ, hoặc để người thử nghiệm làm quen app.
-class DemoApi implements SgbeApi {
+class DemoApi implements TnpVisionApi {
   DemoApi({this.delay = const Duration(milliseconds: 1500)});
 
   final Duration delay;

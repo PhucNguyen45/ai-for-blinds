@@ -10,7 +10,7 @@ import 'models.dart';
 
 /// Những gì app cần từ máy chủ. Có hai bản: [ApiClient] gọi máy chủ thật,
 /// `DemoApi` trả lời mẫu khi bật chế độ demo.
-abstract class SgbeApi {
+abstract class TnpVisionApi {
   Future<ApiResult<DescribeResult>> describe(Uint8List image, {String pageType = 'auto'});
   Future<ApiResult<AskResult>> ask(String imageId, String question, {List<AskTurn> history = const []});
   Future<ApiResult<HealthInfo>> health();
@@ -27,7 +27,7 @@ abstract class SgbeApi {
 /// Mọi phản hồi có dạng `{"data": ..., "error": null | {"code", "message"}}`.
 /// Lỗi của máy chủ đã có câu tiếng Việt sẵn trong `error.message`; app đọc thẳng.
 /// Lỗi trước khi tới máy chủ (mất mạng, quá giờ) dùng câu trong [S].
-class ApiClient implements SgbeApi {
+class ApiClient implements TnpVisionApi {
   ApiClient(
     String baseUrl, {
     http.Client? client,

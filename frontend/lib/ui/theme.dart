@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu và cỡ chữ của SgBe.
+/// Bảng màu và cỡ chữ của TNP Vision.
 ///
 /// - Nền gần đen, chữ trắng ngà, điểm nhấn **vàng gạch dẫn đường** (màu gạch lát vỉa hè
 ///   dành cho người khiếm thị). Mọi cặp chữ/nền đạt tương phản trên 7:1 (WCAG AAA).

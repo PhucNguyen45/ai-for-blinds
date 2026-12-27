@@ -1,4 +1,4 @@
-package vn.nckh.sgbe
+package vn.nckh.tnpvision
 
 import android.Manifest
 import android.content.Intent
@@ -35,7 +35,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
-        EventChannel(messenger, "vn.nckh.sgbe/volume_keys").setStreamHandler(
+        EventChannel(messenger, "vn.nckh.tnpvision/volume_keys").setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     volumeSink = events
@@ -47,7 +47,7 @@ class MainActivity : FlutterActivity() {
             },
         )
 
-        MethodChannel(messenger, "vn.nckh.sgbe/system").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "vn.nckh.tnpvision/system").setMethodCallHandler { call, result ->
             when (call.method) {
                 "openTtsSettings" -> {
                     try {
@@ -61,7 +61,7 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        EventChannel(messenger, "vn.nckh.sgbe/stt_partial").setStreamHandler(
+        EventChannel(messenger, "vn.nckh.tnpvision/stt_partial").setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     sttPartials = events
@@ -73,7 +73,7 @@ class MainActivity : FlutterActivity() {
             },
         )
 
-        MethodChannel(messenger, "vn.nckh.sgbe/stt").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "vn.nckh.tnpvision/stt").setMethodCallHandler { call, result ->
             when (call.method) {
                 "available" -> result.success(SpeechRecognizer.isRecognitionAvailable(this))
                 "listen" -> listen(result, call.argument<String>("lang") ?: "vi-VN")

@@ -5,7 +5,7 @@ một cụm cho tới hết giới hạn token. Thẻ mô hình Peppercorn-0.3b 
 lặp ở mô hình 0,3 tỷ tham số và chặn bằng cách dò phần đuôi văn bản. Với học sinh khiếm thị, lặp nghĩa
 là phải nghe cùng một câu nhiều lần, nên backend cắt trước khi trả về.
 
-Mã ở đây viết riêng cho văn nói tiếng Việt của SgBe (không bảng, không Markdown), không dùng mã của
+Mã ở đây viết riêng cho văn nói tiếng Việt của TNP Vision (không bảng, không Markdown), không dùng mã của
 Peppercorn (giấy phép của họ không cho sao chép). Hai lớp:
 
 1. Theo câu: một khối 1–4 câu giống hệt nhau xuất hiện liền nhau từ 3 lần, hoặc từ 2 lần mà kéo tới hết

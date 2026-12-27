@@ -2,6 +2,8 @@
 
 Nghiên cứu, phát triển hệ thống nhận dạng, diễn giải hình ảnh ứng dụng mô hình ngôn ngữ thị giác (VLM), hỗ trợ học sinh khiếm thị học tập kiến thức trực quan.
 
+Tên app: **TNP Vision** (trước 27/12/2026 là SgBe). Một số đường dẫn kỹ thuật cũ (`~/sgbe`, `D:\sgbe-train`, biến `SGBE_DATA` trong `ai/distill/`) còn giữ tên cũ vì đang dùng để huấn luyện.
+
 > **Nhánh `phuc` — cập nhật 2026-11-25.** Từ hôm nay nhánh này đã gồm bản ghép cả hệ thống (fast-forward từ `toan/tich-hop`, Toàn ghép): module AI (Phúc) + backend API v1 (Nam, từ `dev`) + app Flutter (Toàn, từ `toan/frontend`). Backend có chế độ `VLM_MODE=ai` gọi thẳng `ai/pipeline.py`; `ai/` không bị đổi. Cách ghép, đối chiếu hợp đồng, cách chạy: **[`docs/TICH_HOP.md`](docs/TICH_HOP.md)**. Test backend chạy lại ngày 2026-11-26: 52 passed; backend chế độ `ai` đã chạy thật với Gemma 4 E4B qua LM Studio (số đo ở `docs/TICH_HOP.md`). Phần trạng thái AI bên dưới tính đến 2026-11-26: mọi kết quả là **thăm dò** trên ảnh tổng hợp, chưa phải kết luận khoa học; tập test chưa chạy.
 
 ## Thành phần

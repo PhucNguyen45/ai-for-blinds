@@ -2,18 +2,18 @@
 // (MockClient không kiểm được phần này).
 //
 // Bỏ qua mặc định. Chạy khi có máy chủ:
-//   SGBE_LIVE=http://127.0.0.1:8000 flutter test test/live_backend_test.dart
-// (PowerShell: $env:SGBE_LIVE="http://127.0.0.1:8000"; flutter test test/live_backend_test.dart)
+//   TNP_LIVE=http://127.0.0.1:8000 flutter test test/live_backend_test.dart
+// (PowerShell: $env:TNP_LIVE="http://127.0.0.1:8000"; flutter test test/live_backend_test.dart)
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sgbe/api/api_client.dart';
-import 'package:sgbe/api/models.dart';
+import 'package:tnp_vision/api/api_client.dart';
+import 'package:tnp_vision/api/models.dart';
 
 void main() {
-  final base = Platform.environment['SGBE_LIVE'];
-  final skip = base == null ? 'Đặt SGBE_LIVE=<địa chỉ máy chủ> để chạy' : null;
+  final base = Platform.environment['TNP_LIVE'];
+  final skip = base == null ? 'Đặt TNP_LIVE=<địa chỉ máy chủ> để chạy' : null;
 
   // Ảnh PNG 1×1 hợp lệ — đủ để máy chủ mở được ảnh.
   final png = Uint8List.fromList(const [

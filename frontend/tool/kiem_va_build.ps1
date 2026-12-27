@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Kiểm môi trường build rồi dựng APK SgBe để cài lên điện thoại Android.
+  Kiểm môi trường build rồi dựng APK TNP Vision để cài lên điện thoại Android.
 
 .DESCRIPTION
   Chạy từ thư mục frontend:  powershell -ExecutionPolicy Bypass -File tool\kiem_va_build.ps1
@@ -16,7 +16,7 @@
 .PARAMETER BoQuaTest
   Bỏ qua bước analyze và test (chỉ dùng khi vừa chạy xong).
 .PARAMETER MayChu
-  Địa chỉ máy chủ mặc định gói vào APK (--dart-define=SGBE_SERVER). Bỏ trống: máy chủ HPC
+  Địa chỉ máy chủ mặc định gói vào APK (--dart-define=TNP_SERVER). Bỏ trống: máy chủ HPC
   https://chickgroup-ai2.hpda.vn. Ví dụ: -MayChu http://192.168.1.15:8000
 .PARAMETER CaiLenMay
   Build xong thì cài luôn lên thiết bị đang cắm (adb install).
@@ -88,8 +88,8 @@ if (-not $BoQuaTest) {
 # 4. Build
 Buoc 'Dựng APK release'
 $buildArgs = @('build', 'apk', '--release', '--split-per-abi')
-if ($Demo) { $buildArgs += '--dart-define=SGBE_DEMO=true' }
-if ($MayChu) { $buildArgs += "--dart-define=SGBE_SERVER=$MayChu" }
+if ($Demo) { $buildArgs += '--dart-define=TNP_DEMO=true' }
+if ($MayChu) { $buildArgs += "--dart-define=TNP_SERVER=$MayChu" }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 flutter @buildArgs 2>&1 | Select-Object -Last 3
 if ($LASTEXITCODE -ne 0) { Truot 'build' 'flutter build apk lỗi (xem trên).' }

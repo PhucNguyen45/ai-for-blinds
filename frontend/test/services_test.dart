@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sgbe/library/library_data.dart';
-import 'package:sgbe/api/api_client.dart';
-import 'package:sgbe/services/settings_store.dart';
-import 'package:sgbe/services/speech.dart';
+import 'package:tnp_vision/library/library_data.dart';
+import 'package:tnp_vision/api/api_client.dart';
+import 'package:tnp_vision/services/settings_store.dart';
+import 'package:tnp_vision/services/speech.dart';
 
 import 'fakes.dart';
 

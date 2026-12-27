@@ -31,8 +31,8 @@ Future<void> main() async {
   );
 
   final settings = await SettingsStore.load();
-  // Chạy thử trên máy ảo không có máy chủ: flutter run --dart-define=SGBE_DEMO=true
-  if (const bool.fromEnvironment('SGBE_DEMO') && !settings.demoMode) await settings.setDemoMode(true);
+  // Chạy thử trên máy ảo không có máy chủ: flutter run --dart-define=TNP_DEMO=true
+  if (const bool.fromEnvironment('TNP_DEMO') && !settings.demoMode) await settings.setDemoMode(true);
   final speaker = CaptionedSpeaker(TtsSpeaker());
   var voiceReady = false;
   try {
@@ -60,7 +60,7 @@ Future<void> main() async {
     library: ApiLibrarySource(api: () => settings.api, cache: settings),
   );
 
-  runApp(SgbeApp(services: services, voiceReady: voiceReady));
+  runApp(TnpVisionApp(services: services, voiceReady: voiceReady));
 
   // Câu đầu tiên người dùng nghe khi mở app: lần đầu là lời hướng dẫn đầy đủ.
   if (!voiceReady) {
@@ -89,8 +89,8 @@ Future<void> _checkServer(SettingsStore settings, ReaderController controller) a
   }
 }
 
-class SgbeApp extends StatelessWidget {
-  const SgbeApp({super.key, required this.services, required this.voiceReady});
+class TnpVisionApp extends StatelessWidget {
+  const TnpVisionApp({super.key, required this.services, required this.voiceReady});
 
   final AppServices services;
   final bool voiceReady;

@@ -6,19 +6,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sgbe/app_services.dart';
-import 'package:sgbe/library/library_data.dart';
-import 'package:sgbe/main.dart';
-import 'package:sgbe/reader/framing_guide.dart';
-import 'package:sgbe/reader/reader_controller.dart';
-import 'package:sgbe/services/capture_source.dart';
-import 'package:sgbe/services/earcons.dart';
-import 'package:sgbe/services/settings_store.dart';
-import 'package:sgbe/services/speech.dart';
-import 'package:sgbe/services/speech_input.dart';
-import 'package:sgbe/strings.dart';
-import 'package:sgbe/ui/ask_screen.dart';
-import 'package:sgbe/ui/widgets.dart';
+import 'package:tnp_vision/app_services.dart';
+import 'package:tnp_vision/library/library_data.dart';
+import 'package:tnp_vision/main.dart';
+import 'package:tnp_vision/reader/framing_guide.dart';
+import 'package:tnp_vision/reader/reader_controller.dart';
+import 'package:tnp_vision/services/capture_source.dart';
+import 'package:tnp_vision/services/earcons.dart';
+import 'package:tnp_vision/services/settings_store.dart';
+import 'package:tnp_vision/services/speech.dart';
+import 'package:tnp_vision/services/speech_input.dart';
+import 'package:tnp_vision/strings.dart';
+import 'package:tnp_vision/ui/ask_screen.dart';
+import 'package:tnp_vision/ui/widgets.dart';
 
 import 'fakes.dart';
 
@@ -69,7 +69,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(SgbeApp(services: services, voiceReady: voiceReady));
+    await tester.pumpWidget(TnpVisionApp(services: services, voiceReady: voiceReady));
     await tester.pump();
   }
 

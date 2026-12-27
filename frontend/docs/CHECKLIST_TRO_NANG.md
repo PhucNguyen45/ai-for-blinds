@@ -1,4 +1,4 @@
-# Checklist trợ năng — app SgBe
+# Checklist trợ năng — app TNP Vision
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
