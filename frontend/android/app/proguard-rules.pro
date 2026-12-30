@@ -9,3 +9,6 @@
 -keep class kotlin.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -dontwarn kotlin.**
+
+# libtnp_asr.so tìm hàm native theo tên lớp vn.nckh.tnpvision.TinyAsr.
+-keep class vn.nckh.tnpvision.TinyAsr { *; }

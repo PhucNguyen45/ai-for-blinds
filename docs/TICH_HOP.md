@@ -156,7 +156,8 @@ Hai lỗi tìm ra khi chạy thật:
   trung bình 24,9 < `dark_mean` 60, nhưng std 61,2 và độ nét Laplacian 1.467,8 rất cao; sơ đồ vòng đời phần mềm suýt bị
   chặn (độ sáng 64,3). Hình vũ trụ, ban đêm trong SGK hay có nền đen. Đề xuất: quy tắc "tối" xét cả độ tương phản như quy
   tắc "cháy sáng" (ví dụ tối khi độ sáng thấp VÀ std thấp).
-- Hỏi bằng giọng nói: chỉ kiểm được trên điện thoại thật (STT của emulator không có micro/mạng).
+- Hỏi bằng giọng nói (tinyasr trên máy, từ 30/12): đã đo trên máy tính, còn phải đo tốc độ và độ chính xác trên điện thoại
+  thật với giọng học sinh.
 - Phúc: hai test của `ai/` hỏng trên Windows do môi trường (thiếu font DejaVu; đọc file không chỉ định
   `encoding="utf-8"`), chạy được với `-X utf8`; trên CI (Ubuntu) cài `fonts-dejavu-core`.
 - Nam: duyệt mã lỗi mới `AI_NOT_CONFIGURED` và trường `title` của trang thư viện.

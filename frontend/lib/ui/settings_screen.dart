@@ -290,6 +290,20 @@ class _AdvancedSettingsScreenState extends State<AdvancedSettingsScreen> {
                           child: SwitchListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                             minTileHeight: AppTheme.minTouch,
+                            title: const Text(S.sttOnDevice, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+                            subtitle: const Text(S.sttOnDeviceHint, style: TextStyle(fontSize: 15, color: AppTheme.mute)),
+                            value: _s.sttOnDevice,
+                            onChanged: (v) async {
+                              await _s.setSttOnDevice(v);
+                              await _c.announce('${S.sttOnDevice} ${v ? 'bật' : 'tắt'}.');
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        MergeSemantics(
+                          child: SwitchListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                            minTileHeight: AppTheme.minTouch,
                             title: const Text(S.demoMode, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
                             subtitle: const Text(S.demoModeHint, style: TextStyle(fontSize: 15, color: AppTheme.mute)),
                             value: _s.demoMode,

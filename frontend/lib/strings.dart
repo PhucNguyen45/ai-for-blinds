@@ -109,7 +109,7 @@ class S {
       'Ví dụ: "Hình vẽ có mấy phần?"';
   static const askEmptyShownNoStt = 'Chọn một câu hỏi bên dưới. Câu trả lời sẽ được đọc to.';
 
-  // Nói câu hỏi (nhận giọng nói có sẵn của Android)
+  // Nói câu hỏi (nhận giọng nói trên máy hoặc của Google)
   static const mic = 'Nói câu hỏi';
   static const micSay = 'Nói câu hỏi. Chạm hai lần rồi nói. Có thể bấm nút âm lượng.';
   static const micStop = 'Đang nghe';
@@ -128,6 +128,8 @@ class S {
   static const sttUnavailable = 'Điện thoại này không có dịch vụ nhận giọng nói. Bạn dùng các câu hỏi gợi ý.';
   static const sttBusy = 'Micro đang bận, bạn thử lại sau giây lát.';
   static const sttOther = 'Không nhận được giọng nói. Bạn thử lại nhé.';
+  static const sttOnDevice = 'Nhận giọng nói ngay trên máy';
+  static const sttOnDeviceHint = 'Không cần mạng, giọng nói không gửi đi đâu. Tắt để dùng Google.';
   static const answerLabel = 'Câu trả lời';
   static const answerSay = 'Câu trả lời. Chạm hai lần để nghe lại.';
   static const youAsked = 'Bạn hỏi';

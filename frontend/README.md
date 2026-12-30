@@ -112,7 +112,7 @@ Tham khảo Seeing AI, Lookout (Google), Be My Eyes / Be My AI, Envision:
 - **Camera tràn màn hình, nút nổi trên hình** (Seeing AI, Envision); **bốn góc vàng ôm trang** (khung tài liệu của Lookout).
 - **Phụ đề câu đang nói** dạng bong bóng có biểu tượng loa (Envision).
 - **Đọc từng câu, tô vàng câu đang đọc** (công cụ đọc của Lookout).
-- **Hỏi tiếp bằng giọng nói** trên ảnh vừa chụp (Ask more của Be My AI): nhận giọng nói có sẵn của Android, tiếng Việt, bấm nút âm lượng là nói.
+- **Hỏi tiếp bằng giọng nói** trên ảnh vừa chụp (Ask more của Be My AI): nhận giọng nói tiếng Việt ngay trên máy, không cần mạng (xem [`native/tnp_asr`](native/tnp_asr/README.md)), bấm nút âm lượng là nói.
 - **Chạm nghe, chạm hai lần dùng** ngay trong app, không bắt bật TalkBack; bật TalkBack thì app nhường.
 - **Màu vàng gạch dẫn đường** trên nền gần đen, tương phản trên 7:1; mỗi nút một màu nhưng luôn kèm biểu tượng và chữ.
 - **Camera trong app** (gói `camera`), không mở app camera hệ thống: bước "Đồng ý / Chụp lại" khó dùng khi không nhìn.

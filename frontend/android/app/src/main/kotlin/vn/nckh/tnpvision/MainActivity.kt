@@ -19,8 +19,8 @@ import io.flutter.plugin.common.MethodChannel
  * 1. Nút âm lượng = nút chụp (màn hình chính) / nút nói (màn hình Hỏi). Chỉ giữ nút lại khi
  *    Flutter đang lắng nghe (volumeSink khác null); ở màn hình khác nút chỉnh âm lượng bình thường.
  * 2. Mở trang cài đặt giọng đọc (TTS) của hệ thống khi máy thiếu giọng tiếng Việt.
- * 3. Nhận giọng nói tiếng Việt bằng dịch vụ có sẵn của Android (SpeechRecognizer):
- *    không cần thư viện ngoài, có gói ngoại tuyến thì chạy không cần mạng.
+ * 3. Nhận giọng nói tiếng Việt: mặc định ngay trên máy (TinyAsr.kt, không cần mạng); máy không chạy được
+ *    hoặc người dùng chọn Google thì dùng dịch vụ có sẵn của Android (SpeechRecognizer).
  */
 class MainActivity : FlutterActivity() {
     private var volumeSink: EventChannel.EventSink? = null
@@ -30,6 +30,8 @@ class MainActivity : FlutterActivity() {
     private var sttPartials: EventChannel.EventSink? = null
     private var waitingMic: MethodChannel.Result? = null
     private var waitingLang = "vi-VN"
+    private var waitingTrenMay = false
+    private var luotNghe: TinyAsr.LuotNghe? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -75,15 +77,24 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(messenger, "vn.nckh.tnpvision/stt").setMethodCallHandler { call, result ->
             when (call.method) {
-                "available" -> result.success(SpeechRecognizer.isRecognitionAvailable(this))
-                "listen" -> listen(result, call.argument<String>("lang") ?: "vi-VN")
+                "available" -> {
+                    val trenMay = call.argument<Boolean>("trenMay") == true && TinyAsr.coSan
+                    if (trenMay) TinyAsr.napTruoc(this)
+                    result.success(trenMay || SpeechRecognizer.isRecognitionAvailable(this))
+                }
+                "listen" -> listen(
+                    result,
+                    call.argument<String>("lang") ?: "vi-VN",
+                    call.argument<Boolean>("trenMay") == true,
+                )
                 "stop" -> {
                     // Dừng thu âm, vẫn trả về phần đã nghe được.
-                    recognizer?.stopListening()
+                    luotNghe?.dungLai() ?: recognizer?.stopListening()
                     result.success(null)
                 }
                 "cancel" -> {
-                    recognizer?.cancel()
+                    luotNghe?.huyBo() ?: recognizer?.cancel()
+                    luotNghe = null
                     finishStt { it.success(null) }
                     result.success(null)
                 }
@@ -92,12 +103,12 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun listen(result: MethodChannel.Result, lang: String) {
+    private fun listen(result: MethodChannel.Result, lang: String, trenMay: Boolean) {
         if (sttPending != null || waitingMic != null) {
             result.error("BUSY", "Đang nghe", null)
             return
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+        if (!(trenMay && TinyAsr.coSan) && !SpeechRecognizer.isRecognitionAvailable(this)) {
             result.error("UNAVAILABLE", "Máy không có dịch vụ nhận giọng nói", null)
             return
         }
@@ -106,10 +117,11 @@ class MainActivity : FlutterActivity() {
         ) {
             waitingMic = result
             waitingLang = lang
+            waitingTrenMay = trenMay
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
             return
         }
-        startStt(result, lang)
+        startStt(result, lang, trenMay)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -118,14 +130,37 @@ class MainActivity : FlutterActivity() {
         val r = waitingMic ?: return
         waitingMic = null
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            startStt(r, waitingLang)
+            startStt(r, waitingLang, waitingTrenMay)
         } else {
             r.error("PERMISSION", "Chưa được phép dùng micro", null)
         }
     }
 
-    private fun startStt(result: MethodChannel.Result, lang: String) {
+    private fun startStt(result: MethodChannel.Result, lang: String, trenMay: Boolean) {
         sttPending = result
+        if (trenMay && TinyAsr.coSan) ngheTrenMay(lang) else ngheGoogle(lang)
+    }
+
+    private fun ngheTrenMay(lang: String) {
+        luotNghe = TinyAsr.LuotNghe(
+            applicationContext,
+            tamThoi = { sttPartials?.success(it) },
+            xong = { text ->
+                luotNghe = null
+                finishStt { it.success(text) }
+            },
+            loi = { ma ->
+                luotNghe = null
+                if (ma == "UNAVAILABLE" && SpeechRecognizer.isRecognitionAvailable(this)) {
+                    ngheGoogle(lang) // nạp mô hình lỗi: lần này và các lần sau dùng Google
+                } else {
+                    finishStt { it.error(ma, null, null) }
+                }
+            },
+        ).also { it.batDau() }
+    }
+
+    private fun ngheGoogle(lang: String) {
         val rec = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
@@ -167,6 +202,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        luotNghe?.huyBo()
+        luotNghe = null
         recognizer?.destroy()
         recognizer = null
         super.onDestroy()

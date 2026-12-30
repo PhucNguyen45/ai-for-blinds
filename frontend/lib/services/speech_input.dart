@@ -43,8 +43,15 @@ abstract class SpeechInput {
   Stream<String> get partials;
 }
 
-/// Dùng SpeechRecognizer có sẵn của Android (MainActivity.kt), tiếng Việt.
+/// Nhận giọng nói tiếng Việt trên Android (MainActivity.kt).
+///
+/// [trenMay] trả về true: nhận ngay trên điện thoại bằng tinyasr, không cần mạng (máy không chạy được
+/// thì phía Android tự chuyển sang Google). false: dùng SpeechRecognizer của Google.
 class AndroidSpeechInput implements SpeechInput {
+  AndroidSpeechInput({bool Function()? trenMay}) : _trenMay = trenMay ?? (() => true);
+
+  final bool Function() _trenMay;
+
   static const _methods = MethodChannel('vn.nckh.tnpvision/stt');
   static const _partials = EventChannel('vn.nckh.tnpvision/stt_partial');
 
@@ -57,7 +64,7 @@ class AndroidSpeechInput implements SpeechInput {
   @override
   Future<bool> available() async {
     try {
-      return await _methods.invokeMethod<bool>('available') ?? false;
+      return await _methods.invokeMethod<bool>('available', {'trenMay': _trenMay()}) ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -68,7 +75,7 @@ class AndroidSpeechInput implements SpeechInput {
   @override
   Future<SttResult> listen() async {
     try {
-      final text = await _methods.invokeMethod<String>('listen', {'lang': 'vi-VN'});
+      final text = await _methods.invokeMethod<String>('listen', {'lang': 'vi-VN', 'trenMay': _trenMay()});
       if (text == null) return const SttCancelled();
       if (text.trim().isEmpty) return SttFail('7', loiNhanGiong('7'));
       return SttText(text.trim());

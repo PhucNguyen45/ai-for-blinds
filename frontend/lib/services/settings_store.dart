@@ -47,6 +47,9 @@ class SettingsStore extends ChangeNotifier implements LibraryCache, HintCounter 
   /// Nhắc căn chỉnh khi đang ngắm (tối, rung, nghiêng) và báo âm khi sẵn sàng.
   bool get framingGuide => _prefs.getBool('framing_guide') ?? true;
 
+  /// Nhận giọng nói ngay trên máy (không cần mạng); tắt thì dùng Google.
+  bool get sttOnDevice => _prefs.getBool('stt_on_device') ?? true;
+
   /// Đã nghe gợi ý "chạm hai lần nút Hỏi" sau mô tả trang bao nhiêu lần.
   @override
   int get askHintCount => _prefs.getInt('ask_hint_count') ?? 0;
@@ -76,6 +79,8 @@ class SettingsStore extends ChangeNotifier implements LibraryCache, HintCounter 
   Future<void> setSoundOn(bool v) => _set(() => _prefs.setBool('sound_on', v));
   Future<void> setVibrateOn(bool v) => _set(() => _prefs.setBool('vibrate_on', v));
   Future<void> setFramingGuide(bool v) => _set(() => _prefs.setBool('framing_guide', v));
+
+  Future<void> setSttOnDevice(bool v) => _set(() => _prefs.setBool('stt_on_device', v));
 
   /// Không báo đổi cài đặt (không cần dựng lại giao diện).
   @override

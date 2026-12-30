@@ -27,7 +27,7 @@ class AppServices implements ExploreFeedback {
     this.library = const AssetLibrarySource(),
     SpeechInput? speechInput,
     MotionSensor? motion,
-  }) : speechInput = speechInput ?? AndroidSpeechInput(),
+  }) : speechInput = speechInput ?? AndroidSpeechInput(trenMay: () => settings.sttOnDevice),
        motion = motion ?? DeviceMotionSensor();
 
   final ReaderController controller;
