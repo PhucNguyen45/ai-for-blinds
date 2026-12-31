@@ -8,7 +8,7 @@ App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằ
 |---|---|---|---|---|---|
 | ![](docs/anh-giao-dien/1-man-hinh-chinh.png) | ![](docs/anh-giao-dien/3-dang-doc-trang.png) | ![](docs/anh-giao-dien/4-ket-qua.png) | ![](docs/anh-giao-dien/5-hoi.png) | ![](docs/anh-giao-dien/7-doc-sach.png) | ![](docs/anh-giao-dien/8-cai-dat.png) |
 
-Ảnh chụp từ máy ảo Android 15, bản release, chế độ demo (camera của máy ảo là cảnh giả).
+Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (31/12/2026, bản 1.1.0, chế độ demo, hình camera là trang sách vẽ sẵn). Đổi giao diện thì chạy lại lệnh này.
 
 ## Chạy thử nhanh nhất (không cần điện thoại, không cần máy chủ)
 
@@ -17,7 +17,7 @@ flutter pub get
 flutter test
 ```
 
-109 test (3 test cần máy chủ thật bỏ qua khi chạy `--exclude-tags live`): hướng dẫn căn chỉnh khi ngắm (`framing_guide_test.dart`); trợ năng tự động (nhãn TalkBack, vùng chạm, tương phản) trên mọi màn hình; cách thao tác chạm nghe / chạm hai lần / rê ngón / nhường TalkBack; không tràn chữ khi phóng chữ 200% và màn hình 360×640; đọc phản hồi thật của backend (`test/fixtures/`) và 4 ví dụ của hợp đồng AI v0.1 (`test/fixtures/contract_v01/`).
+128 test (3 test cần máy chủ thật bỏ qua khi chạy `--exclude-tags live`): hướng dẫn căn chỉnh khi ngắm (`framing_guide_test.dart`); trợ năng tự động (nhãn TalkBack, vùng chạm, tương phản) trên mọi màn hình; cách thao tác chạm nghe / chạm hai lần / rê ngón / nhường TalkBack; không tràn chữ khi phóng chữ 200% và màn hình 360×640; đọc phản hồi thật của backend (`test/fixtures/`) và 4 ví dụ của hợp đồng AI v0.1 (`test/fixtures/contract_v01/`).
 
 ## Kiểm môi trường và dựng APK cho điện thoại
 
@@ -32,7 +32,9 @@ Script kiểm lần lượt Flutter, Android SDK, JDK, thiết bị đang cắm,
 - `-MayChu <url>`: đổi địa chỉ máy chủ mặc định gói vào APK (mặc định `https://chickgroup-ai2.hpda.vn`).
 - `-BoQuaTest`: bỏ bước analyze và test khi vừa chạy xong.
 
-APK cho điện thoại thật: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (khoảng 19 MB). Bản release đang ký bằng khóa debug: đủ để cài thử, chưa đưa lên cửa hàng được.
+Đã có sẵn APK: để `CAI_TNP_VISION.bat`, `cai_len_may.ps1` (trong `tool/`) cùng thư mục với tệp `TNP-Vision-*.apk`, cắm điện thoại rồi bấm đúp tệp `.bat`. Script tự chờ máy, cài, mở app, và chỉ cách sửa khi Xiaomi chặn hoặc khóa ký khác nhau.
+
+APK cho điện thoại thật: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (khoảng 60 MB, trong đó 39 MB là mô hình nhận giọng nói). Bản release đang ký bằng khóa debug: đủ để cài thử, chưa đưa lên cửa hàng được.
 
 ## Chạy trên máy ảo hoặc điện thoại khi đang viết mã
 

@@ -29,6 +29,9 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   late final Future<LibraryData> _data = widget.services.library.load();
   LibraryData? _loaded;
+
+  /// Cuốn đầu tiên đang hiện, khi sách nhiều hơn một màn hình.
+  int _from = 0;
   ReaderController get _c => widget.services.controller;
 
   @override
@@ -113,32 +116,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           child: Text(S.libraryEmpty, style: TextStyle(fontSize: 20, color: AppTheme.mute)),
                         );
                       }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final b in books)
-                            SizedBox(
-                              height: 150,
-                              child: _BookCard(book: b, onOpen: () => _open(b)),
-                            ),
-                          // Ghi chú nguồn sách ở đáy phần trống; màn hình chật thì bị cắt bớt, không tràn.
-                          Expanded(
-                            child: ClipRect(
-                              child: Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                                  child: Text(
-                                    note,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 15, height: 1.4, color: AppTheme.mute),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
+                      return LayoutBuilder(builder: (context, box) => _shelf(books, note, box.maxHeight));
                     },
                   ),
                 ),
@@ -148,6 +126,63 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Sách chia đều chỗ có sẵn, không cuộn (rê ngón tay là để dò nút). Không đủ chỗ thì hiện từng nhóm,
+  /// hàng cuối là "Xem thêm sách", hết thì vòng lại từ đầu.
+  Widget _shelf(List<Book> books, String note, double height) {
+    const minRow = 96.0, maxRow = 150.0;
+    final fit = (height / minRow).floor().clamp(2, 1 << 20);
+    final paged = books.length > fit;
+    final per = paged ? fit - 1 : books.length;
+    final from = paged ? _from : 0;
+    final shown = books.skip(from).take(per).toList();
+    final row = (height / (paged ? fit : books.length)).clamp(0.0, maxRow);
+    final next = from + per >= books.length ? 0 : from + per;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final b in shown)
+          SizedBox(
+            height: row,
+            child: _BookCard(book: b, onOpen: () => _open(b)),
+          ),
+        if (paged)
+          SizedBox(
+            height: row,
+            child: RowButton(
+              title: S.moreBooks,
+              subtitle: '${from + 1} đến ${from + shown.length} trên ${books.length}',
+              spoken:
+                  '${S.moreBooks}. Đang hiện cuốn ${from + 1} đến ${from + shown.length} '
+                  'trên ${books.length}. ${S.changeHint}',
+              icon: Icons.expand_more_rounded,
+              accent: AppTheme.lib,
+              onActivate: () {
+                setState(() => _from = next);
+                final last = (next + per).clamp(0, books.length);
+                unawaited(_c.announce('Cuốn ${next + 1} đến $last trên ${books.length}.'));
+              },
+            ),
+          ),
+        // Ghi chú nguồn sách ở đáy phần trống; màn hình chật thì bị cắt bớt, không tràn.
+        Expanded(
+          child: ClipRect(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 15, height: 1.4, color: AppTheme.mute),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

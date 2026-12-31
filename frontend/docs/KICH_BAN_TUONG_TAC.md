@@ -140,3 +140,17 @@ Mọi lỗi đều báo bằng giọng nói kèm âm **lỗi** và rung ba nhị
 | Máy chủ trả dữ liệu không đúng hợp đồng | "Máy chủ trả về dữ liệu lạ. Bạn thử lại sau nhé." |
 
 Sau lỗi: bấm nút âm lượng là chụp lại ngay; hoặc chạm hai lần thẻ lỗi để về camera.
+
+## Lệnh nói trong màn hình Hỏi (từ bản 1.1.0)
+
+Bấm nút âm lượng rồi nói. Cả câu phải là lệnh (thêm "nhé", "giúp mình" cũng được); câu dài hơn được coi là câu hỏi về trang.
+
+| Nói | App làm |
+|---|---|
+| "Đọc lại", "Nhắc lại" | Đọc lại câu trả lời gần nhất; chưa hỏi câu nào thì đọc lại mô tả trang |
+| "Đọc chậm lại" / "Đọc nhanh hơn" | Đổi tốc độ đọc một mức và nghe thử |
+| "Dừng lại", "Thôi" | Không hỏi gì |
+| "Quay lại", "Chụp trang mới" | Về màn hình chụp |
+| "Trợ giúp", "Hướng dẫn" | Nghe các câu lệnh |
+
+Lần đầu bấm nói, app báo trước rồi điện thoại mới hỏi quyền micro.

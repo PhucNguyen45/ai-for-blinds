@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -20,9 +22,15 @@ class TtsSpeaker implements Speaker {
   final FlutterTts _tts = FlutterTts();
   static const vi = 'vi-VN';
 
+  /// Câu nói mới nhất. Mỗi lệnh sang Android đều phải chờ; câu cũ thấy mình không còn mới nhất thì thôi,
+  /// để không nói đè câu mới và không tự nói tiếp sau khi người dùng đã bảo dừng.
+  int _token = 0;
+
   @override
   Future<bool> init({required double rate}) async {
     await _tts.awaitSpeakCompletion(true);
+    // Giọng đọc lỗi giữa chừng thì plugin không báo xong câu: gọi stop() để luồng đọc không bị treo.
+    _tts.setErrorHandler((_) => unawaited(_tts.stop()));
     final available = await _tts.isLanguageAvailable(vi);
     final ok = available == true || available == 1;
     if (ok) await _tts.setLanguage(vi);
@@ -31,21 +39,25 @@ class TtsSpeaker implements Speaker {
   }
 
   @override
-  Future<void> speak(String text) async {
+  Future<void> speak(String text) => _say(text, vi);
+
+  @override
+  Future<void> speakEnglish(String text) => _say(text, 'en-US');
+
+  Future<void> _say(String text, String lang) async {
+    final token = ++_token;
     await _tts.stop();
-    await _tts.setLanguage(vi);
+    if (token != _token) return;
+    await _tts.setLanguage(lang);
+    if (token != _token) return;
     await _tts.speak(text);
   }
 
   @override
-  Future<void> speakEnglish(String text) async {
+  Future<void> stop() async {
+    _token++;
     await _tts.stop();
-    await _tts.setLanguage('en-US');
-    await _tts.speak(text);
   }
-
-  @override
-  Future<void> stop() => _tts.stop();
 
   @override
   Future<void> setRate(double rate) => _tts.setSpeechRate(rate);

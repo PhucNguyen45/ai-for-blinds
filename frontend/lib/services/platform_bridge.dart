@@ -17,9 +17,15 @@ class PlatformBridge {
   Stream<String> get volumeKeys =>
       _volume ??= _keys.receiveBroadcastStream().map((e) => e.toString()).handleError((_) {});
 
-  Future<void> openTtsSettings() async {
+  /// Giữ màn hình sáng khi app đang chờ máy chủ hoặc đang đọc: người dùng không chạm màn hình lúc này,
+  /// màn hình tự tắt thì camera và nút âm lượng cũng ngừng theo.
+  Future<void> keepAwake(bool on) => _call('keepAwake', on);
+
+  Future<void> openTtsSettings() => _call('openTtsSettings');
+
+  Future<void> _call(String method, [Object? arg]) async {
     try {
-      await _methods.invokeMethod<void>('openTtsSettings');
+      await _methods.invokeMethod<void>(method, arg);
     } on PlatformException {
       // Máy không có trang này: bỏ qua, người dùng tự mở Cài đặt.
     } on MissingPluginException {

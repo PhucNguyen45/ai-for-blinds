@@ -51,6 +51,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   StreamSubscription<AccelSample>? _motionSub;
   bool _guiding = false;
   bool _capturing = false;
+
+  /// Đang bấm máy (chưa có ảnh): bấm thêm lần nữa thì bỏ qua.
+  bool _shooting = false;
+  bool _awake = false;
   bool _foreground = true;
 
   final _scope = GlobalKey<ExploreScopeState>();
@@ -71,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_syncScan);
     _c.addListener(_syncGuide);
+    _c.addListener(_syncAwake);
     _s.capture.state.addListener(_syncGuide);
     _s.settings.addListener(_syncGuide);
     _s.capture.open();
@@ -84,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     WidgetsBinding.instance.removeObserver(this);
     _c.removeListener(_syncScan);
     _c.removeListener(_syncGuide);
+    _c.removeListener(_syncAwake);
     _s.capture.state.removeListener(_syncGuide);
     _s.settings.removeListener(_syncGuide);
     _stopGuide();
@@ -101,9 +107,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _foreground = false;
       _syncGuide();
       _s.capture.close();
-    } else if (state == AppLifecycleState.resumed && (ModalRoute.of(context)?.isCurrent ?? true)) {
+    } else if (state == AppLifecycleState.resumed) {
+      // Ghi nhận cả khi đang ở màn hình con, nếu không thì lúc quay về hướng dẫn căn chỉnh không chạy nữa.
       _foreground = true;
-      _s.capture.open();
+      if (ModalRoute.of(context)?.isCurrent ?? true) _s.capture.open();
     }
   }
 
@@ -154,6 +161,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
   }
 
+  /// Đang chờ máy chủ hoặc đang đọc thì giữ màn hình sáng (kể cả ở màn hình con).
+  void _syncAwake() {
+    final want = _c.status == ReaderStatus.sending || _c.status == ReaderStatus.speaking;
+    if (want == _awake) return;
+    _awake = want;
+    unawaited(_s.bridge.keepAwake(want));
+  }
+
   void _syncScan() {
     final run = _c.busy && _c.pendingQuestion == null && mounted && !MediaQuery.disableAnimationsOf(context);
     if (run && !_scan.isAnimating) {
@@ -187,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Future<void> _primary() async {
     _scope.currentState?.clearFocus();
     _s.haptics.capture();
-    if (!await _c.primaryAction()) return;
+    if (!await _c.primaryAction() || _shooting) return;
     // Chụp được cả khi khung chưa sẵn sàng: hướng dẫn chỉ nhắc, không chặn.
     _capturing = true;
     _syncGuide();
@@ -206,13 +221,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       case CameraState.missing:
         return _c.fail(S.noCamera);
       case CameraState.loading:
+        return _c.announce(S.cameraNotReady);
       case CameraState.failed:
+        unawaited(_s.capture.open()); // app khác vừa nhả camera: mở lại để lần bấm sau chụp được
         return _c.announce(S.cameraNotReady);
       case CameraState.ready:
         break;
     }
     try {
-      final bytes = await _s.capture.takePicture();
+      _shooting = true;
+      final bytes = await _s.capture.takePicture().whenComplete(() => _shooting = false);
       if (bytes == null) return _c.announce(S.cameraNotReady);
       if (mounted && !MediaQuery.disableAnimationsOf(context)) _flash.forward(from: 0);
       await _describe(bytes);

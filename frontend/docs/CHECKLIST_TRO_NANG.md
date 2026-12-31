@@ -2,7 +2,7 @@
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
-Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt.
+Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt. Cập nhật 31/12/2026 (bản 1.1.0, nhận giọng nói trên máy, lệnh nói): 128 test đạt.
 
 ## A. Máy tự kiểm — chạy `flutter test`
 
@@ -39,6 +39,7 @@ Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/fr
 | B9 | Tốc độ đọc mặc định không quá chậm với người quen dùng trình đọc màn hình | Hỏi người dùng khiếm thị ở buổi thử nghiệm | Chưa kiểm |
 | B12 | Hướng dẫn căn chỉnh đúng trên máy thật: phòng tối thì nhắc "Tối quá"; cầm dựng đứng thì nhắc "Đặt máy song song"; lắc máy thì "Giữ yên máy"; đặt ngang trên trang SGK đủ đèn thì nghe âm sẵn sàng trong khoảng 1 giây; không nhắc liên tục gây phiền; máy không nóng sau 5 phút ngắm | Làm lần lượt từng tình huống; ghi số đo nếu cần chỉnh `FramingThresholds` | Chưa kiểm |
 | B13 | Hướng dẫn căn chỉnh không chen khi app đang đọc kết quả và khi TalkBack bật (chỉ âm báo) | Chụp một trang rồi nghe; bật TalkBack rồi ngắm | Chưa kiểm |
+| B14 | Nhận giọng nói trên máy: chữ hiện kịp lời nói; hỏi được khi tắt mạng phần nghe; câu lệnh "đọc lại", "đọc chậm lại", "quay lại" chạy đúng; giọng đọc nói đúng tên "TNP Vision" | Nói 10 câu hỏi, ghi câu nào nghe sai | Chưa kiểm |
 | B10 | Ảnh chụp trong nhà, ánh đèn thường, vẫn đọc được chữ SGK | Chụp 5 trang SGK, so mô tả với trang thật | Chưa kiểm |
 
 ## C. Quy tắc thiết kế (rà khi review code)

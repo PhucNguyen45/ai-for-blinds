@@ -63,11 +63,18 @@ void main() {
       expect(fail.message, 'Ảnh gửi lên không đọc được. Bạn chụp lại nhé.');
     });
 
-    test('máy chủ trả HTML thay vì JSON: báo dữ liệu lạ', () async {
-      final api = ApiClient('http://x', client: MockClient((_) async => http.Response('<h1>502</h1>', 502)));
+    test('trả HTML thay vì JSON: 200 thì báo dữ liệu lạ, 502 thì báo máy chủ tạm ngừng', () async {
+      ApiClient tra(int ma) => ApiClient('http://x', client: MockClient((_) async => http.Response('<h1>x</h1>', ma)));
+      final la = await tra(200).describe(image) as ApiFail<DescribeResult>;
+      expect((la.code, la.message), ('BAD_RESPONSE', S.errBadData));
+      final ngung = await tra(502).describe(image) as ApiFail<DescribeResult>;
+      expect((ngung.code, ngung.message), ('SERVER_DOWN', S.errServerDown));
+    });
+
+    test('chứng chỉ https lỗi: báo không kết nối được, không treo ở "đang đọc trang"', () async {
+      final api = ApiClient('https://x', client: MockClient((_) async => throw const HandshakeException('sai giờ')));
       final fail = await api.describe(image) as ApiFail<DescribeResult>;
-      expect(fail.code, 'BAD_RESPONSE');
-      expect(fail.message, S.errBadData);
+      expect(fail.message, S.errOffline);
     });
 
     test('mất mạng: báo không kết nối được', () async {

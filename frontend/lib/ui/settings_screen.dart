@@ -321,6 +321,12 @@ class _AdvancedSettingsScreenState extends State<AdvancedSettingsScreen> {
                         ),
                         const SizedBox(height: 10),
                         _button(S.replayTutorial, Icons.school_rounded, () => _c.readText(S.tutorial, id: 'help')),
+                        const SizedBox(height: 20),
+                        const Text(
+                          '${S.appName} ${S.appVersion}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, color: AppTheme.mute),
+                        ),
                       ],
                     ),
                   ),

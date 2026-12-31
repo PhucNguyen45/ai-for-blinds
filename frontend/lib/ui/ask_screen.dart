@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../app_services.dart';
 import '../reader/reader_controller.dart';
+import '../reader/voice_commands.dart';
 import '../services/earcons.dart';
+import '../services/settings_store.dart';
 import '../services/speech_input.dart';
 import '../strings.dart';
 import 'explore.dart';
@@ -14,7 +16,8 @@ import 'widgets.dart';
 /// Hỏi tiếp về trang vừa chụp BẰNG GIỌNG NÓI (học theo "Ask more" của Be My AI).
 ///
 /// - Bấm nút âm lượng, hoặc chạm hai lần nút "Nói câu hỏi" (ngay trên Quay lại), rồi nói.
-/// - Nhận giọng nói bằng dịch vụ có sẵn của Android, tiếng Việt (services/speech_input.dart).
+/// - Nhận giọng nói tiếng Việt ngay trên máy hoặc của Google (services/speech_input.dart).
+/// - Câu ngắn như "đọc lại", "đọc chậm lại", "quay lại" là lệnh, làm ngay trên máy (reader/voice_commands.dart).
 /// - Đang nghe mà chạm bất kỳ đâu: dừng nghe (app không đọc tên nút lúc này để giọng app không lọt vào micro).
 /// - Máy không có dịch vụ nhận giọng nói: hiện ba câu hỏi gợi ý thay cho nút nói.
 /// Câu hỏi gửi lên `/v1/ask` kèm lịch sử hỏi đáp, hoặc trả lời mẫu khi bật chế độ demo.
@@ -28,11 +31,16 @@ class AskScreen extends StatefulWidget {
   /// Sau khi dừng thu, chờ kết quả thêm bao lâu thì bỏ (mạng yếu).
   static const choKetQua = Duration(seconds: 8);
 
+  /// Lời mời nói dài tối đa bấy nhiêu: giọng đọc bị kẹt thì vẫn mở micro.
+  static const choLoiMoi = Duration(seconds: 4);
+
   @override
   State<AskScreen> createState() => _AskScreenState();
 }
 
-class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMixin implements ExploreFeedback {
+class _AskScreenState extends State<AskScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver
+    implements ExploreFeedback {
   final _scope = GlobalKey<ExploreScopeState>();
   // Tạo ngay trong initState (không để lười): dispose() không được là nơi tạo lần đầu.
   late final AnimationController _pulse;
@@ -40,6 +48,9 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
   /// null: đang kiểm tra máy có nhận giọng nói không.
   bool? _sttOk;
   bool _listening = false;
+
+  /// Đang mời nói, chưa mở micro: bấm thêm thì bỏ qua, chạm nút thì không đọc tên nút.
+  bool _starting = false;
   String _partial = '';
   StreamSubscription<String>? _partialSub;
   StreamSubscription<String>? _volumeSub;
@@ -51,6 +62,7 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     _init();
   }
@@ -68,8 +80,15 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
     await _c.announce(ok ? S.askOpen : S.askOpenNoStt);
   }
 
+  /// Rời app (tắt màn hình, có cuộc gọi) lúc đang nghe: nhả micro ngay.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && _listening) unawaited(_stt.cancel());
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_partialSub?.cancel());
     unawaited(_volumeSub?.cancel()); // không await: lời gọi sang Android
     if (_listening) unawaited(_stt.cancel());
@@ -85,20 +104,31 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
       unawaited(_stt.stop());
       return;
     }
+    if (_starting) return _scope.currentState?.clearFocus();
     _s.onFocus(spoken);
   }
 
   @override
   void onActivate() {
-    if (!_listening) _s.onActivate();
+    if (!_listening && !_starting) _s.onActivate();
   }
 
   Future<void> _toggle() async {
     if (_listening) return _stt.stop();
+    if (_starting) return;
     if (_c.busy) return _c.announce(S.working);
     _scope.currentState?.clearFocus();
-    // Nói xong lời mời rồi mới mở micro, để micro không thu giọng của app.
-    await _c.announce(S.sttPrompt);
+    _starting = true;
+    try {
+      if (!await _stt.ensurePermission(beforeAsk: () => _c.announce(S.sttAskPermission))) {
+        if (mounted) await _c.warn(S.sttPermission);
+        return;
+      }
+      // Nói xong lời mời rồi mới mở micro, để micro không thu giọng của app.
+      if (mounted) await _c.announce(S.sttPrompt).timeout(AskScreen.choLoiMoi, onTimeout: _c.stopSpeaking);
+    } finally {
+      _starting = false;
+    }
     if (!mounted) return;
     unawaited(_s.earcons.play(Earcon.activate));
     unawaited(_s.haptics.activate());
@@ -126,6 +156,10 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
     _pulse.stop();
     setState(() => _listening = false);
     switch (r) {
+      case SttText(:final text) when isFiller(text):
+        await _c.warn(S.sttNoMatch);
+      case SttText(:final text) when parseVoiceCommand(text) != VoiceCommand.none:
+        await _run(parseVoiceCommand(text));
       case SttText(:final text):
         final heard = await _c.ask(text);
         // Câu trả lời đầu tiên của trang: nhắc cách hỏi tiếp ngay tại đây, không phải thoát ra.
@@ -133,8 +167,38 @@ class _AskScreenState extends State<AskScreen> with SingleTickerProviderStateMix
       case SttFail(:final message):
         await _c.warn(message);
       case SttCancelled():
-        if (hetGio) await _c.warn(S.sttNetwork);
+        if (hetGio) await _c.warn(_s.settings.sttOnDevice ? S.sttOther : S.sttNetwork);
     }
+  }
+
+  Future<void> _run(VoiceCommand cmd) async {
+    switch (cmd) {
+      case VoiceCommand.repeat:
+        await (_c.turns.isEmpty ? _c.repeat() : _c.repeatAnswer());
+      case VoiceCommand.slower:
+        await _changeRate(-1);
+      case VoiceCommand.faster:
+        await _changeRate(1);
+      case VoiceCommand.help:
+        await _c.announce(S.cmdHelp);
+      case VoiceCommand.stop:
+        await _c.announce(S.cmdStopped);
+      case VoiceCommand.back:
+        await _back();
+      case VoiceCommand.none:
+        break;
+    }
+  }
+
+  Future<void> _changeRate(int delta) async {
+    final settings = _s.settings;
+    final i = SettingsStore.ratePresets.indexOf(settings.ratePreset) + delta;
+    if (i < 0) return _c.announce(S.rateSlowest);
+    if (i >= SettingsStore.ratePresets.length) return _c.announce(S.rateFastest);
+    final next = SettingsStore.ratePresets[i];
+    await settings.setSpeechRate(next.value);
+    await _s.speaker.setRate(next.value);
+    await _c.announce('${S.speechRate}: ${next.name}. ${S.tryVoiceSentence}');
   }
 
   Future<void> _back() async {

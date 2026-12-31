@@ -386,6 +386,7 @@ void main() {
       await pumpApp(tester);
       await moHoi(tester);
       stt.gate = Completer<SttResult>();
+      await settings.setSttOnDevice(false); // chỉ dịch vụ của Google mới chờ mạng
       stt.stopsComplete = false; // giả lập: dừng thu nhưng không bao giờ có kết quả
       await doubleTap(tester, label(S.mic));
       await tester.pump(AskScreen.nghiToiDa + const Duration(seconds: 1));
@@ -396,6 +397,88 @@ void main() {
       expect(speaker.spoken.last, S.sttNetwork);
       expect(find.text(S.listeningShown), findsNothing, reason: 'không còn kẹt ở Đang nghe');
       expect(api.lastQuestion, isNull);
+    });
+
+    testWidgets('bấm nút âm lượng nhiều lần liền: chỉ mở micro một lần, chạm lúc mời nói thì không đọc tên nút', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await moHoi(tester);
+      stt.gate = Completer<SttResult>();
+      speaker.hold = Completer<void>(); // app còn đang nói "Mời bạn nói."
+      bridge.keys.add('down');
+      await tester.pump();
+      bridge.keys.add('down');
+      await tester.pump();
+      await tester.tap(label(S.back));
+      await tester.pump();
+      expect(stt.listens, 0);
+      expect(speaker.spoken.last, S.sttPrompt);
+      speaker.hold!.complete();
+      speaker.hold = null;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(stt.listens, 1);
+      await stt.cancel();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('lần đầu dùng micro: báo trước rồi mới xin quyền; từ chối thì hướng dẫn, cho phép thì mời nói', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await moHoi(tester);
+      stt.permissionAnswer = false;
+      bridge.keys.add('down');
+      await tester.pumpAndSettle();
+      expect(speaker.spoken.sublist(speaker.spoken.length - 2), [S.sttAskPermission, S.sttPermission]);
+      expect(stt.listens, 0);
+      stt.permissionAnswer = true;
+      bridge.keys.add('down');
+      await tester.pumpAndSettle();
+      expect(speaker.spoken, containsAllInOrder([S.sttAskPermission, S.sttPrompt]));
+      expect(stt.listens, 1);
+    });
+
+    testWidgets('lệnh nói: đọc chậm lại, đọc lại, quay lại làm ngay, không gửi máy chủ; ậm ừ thì mời nói lại', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await moHoi(tester);
+      Future<void> noi(String cau) async {
+        stt.results.add(SttText(cau));
+        bridge.keys.add('down');
+        await tester.pumpAndSettle();
+      }
+
+      await noi('Đọc chậm lại nhé.');
+      expect(settings.ratePreset.name, 'Chậm');
+      expect(speaker.rate, 0.35);
+      await noi('Đọc chậm lại.');
+      expect(speaker.spoken.last, S.rateSlowest);
+      await noi('Ừ.');
+      expect(speaker.spoken.last, S.sttNoMatch);
+      await noi('Đọc lại.');
+      expect(speaker.spoken.last, 'Trang có một lược đồ.', reason: 'chưa hỏi câu nào thì đọc lại mô tả trang');
+      expect(api.lastQuestion, isNull);
+      await noi('Quay lại.');
+      expect(find.text(S.askTitle), findsNothing);
+    });
+
+    testWidgets('tắt màn hình lúc đang nghe: nhả micro', (tester) async {
+      await pumpApp(tester);
+      await moHoi(tester);
+      stt.gate = Completer<SttResult>();
+      bridge.keys.add('down');
+      await tester.pump(const Duration(milliseconds: 100));
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(stt.cancels, 1);
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pumpAndSettle();
     });
 
     testWidgets('máy không nhận được giọng nói: hiện ba câu gợi ý, hỏi bằng câu gợi ý', (tester) async {
@@ -411,6 +494,25 @@ void main() {
   });
 
   group('căn chỉnh khi ngắm', () {
+    testWidgets('app tạm dừng khi đang ở màn hình Hỏi (hộp thoại xin quyền): quay về vẫn ngắm lại được', (
+      tester,
+    ) async {
+      await pumpApp(tester, streams: true);
+      await doubleTap(tester, label(S.settings));
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await doubleTap(tester, label(S.back));
+      await tester.pumpAndSettle();
+      expect(capture.sampling, isTrue);
+    });
+
+    testWidgets('đang chờ và đang đọc thì giữ màn hình sáng, xong thì thôi', (tester) async {
+      await pumpApp(tester);
+      await captureOnce(tester);
+      expect(bridge.awake, [true, false]);
+    });
+
     Future<void> frames(WidgetTester tester, LumaFrame Function() f, {int n = 2}) async {
       for (var i = 0; i < n; i++) {
         capture.emit(f());
@@ -497,6 +599,24 @@ void main() {
   });
 
   group('Thư viện', () {
+    testWidgets('nhiều sách trên màn hình nhỏ: chia nhóm, "Xem thêm sách" đi hết rồi vòng lại, không tràn', (
+      tester,
+    ) async {
+      await pumpApp(tester, library: const NhieuSach(9), size: const Size(720, 1280), ratio: 2);
+      await doubleTap(tester, label(S.library));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final thay = <String>{};
+      for (var i = 0; i < 9; i++) {
+        for (var n = 1; n <= 9; n++) {
+          if (find.text('Sách $n').evaluate().isNotEmpty) thay.add('Sách $n');
+        }
+        await doubleTap(tester, label(S.moreBooks));
+        await tester.pumpAndSettle();
+      }
+      expect(thay, hasLength(9));
+    });
+
     testWidgets('mở sách, đọc trang đầu, sang trang sau, quay lại; đạt chuẩn trợ năng', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester);

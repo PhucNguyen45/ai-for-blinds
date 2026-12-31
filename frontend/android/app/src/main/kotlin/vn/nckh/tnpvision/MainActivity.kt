@@ -9,6 +9,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.KeyEvent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -31,6 +32,7 @@ class MainActivity : FlutterActivity() {
     private var waitingMic: MethodChannel.Result? = null
     private var waitingLang = "vi-VN"
     private var waitingTrenMay = false
+    private var waitingPermission: MethodChannel.Result? = null
     private var luotNghe: TinyAsr.LuotNghe? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -59,6 +61,11 @@ class MainActivity : FlutterActivity() {
                         result.error("UNAVAILABLE", e.message, null)
                     }
                 }
+                "keepAwake" -> {
+                    if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -82,6 +89,15 @@ class MainActivity : FlutterActivity() {
                     if (trenMay) TinyAsr.napTruoc(this)
                     result.success(trenMay || SpeechRecognizer.isRecognitionAvailable(this))
                 }
+                "hasPermission" -> result.success(coQuyenMicro())
+                "askPermission" -> when {
+                    coQuyenMicro() -> result.success(true)
+                    waitingMic != null || waitingPermission != null -> result.success(false)
+                    else -> {
+                        waitingPermission = result
+                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+                    }
+                }
                 "listen" -> listen(
                     result,
                     call.argument<String>("lang") ?: "vi-VN",
@@ -95,6 +111,8 @@ class MainActivity : FlutterActivity() {
                 "cancel" -> {
                     luotNghe?.huyBo() ?: recognizer?.cancel()
                     luotNghe = null
+                    waitingMic?.success(null)
+                    waitingMic = null
                     finishStt { it.success(null) }
                     result.success(null)
                 }
@@ -112,9 +130,7 @@ class MainActivity : FlutterActivity() {
             result.error("UNAVAILABLE", "Máy không có dịch vụ nhận giọng nói", null)
             return
         }
-        if (Build.VERSION.SDK_INT >= 23 &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!coQuyenMicro()) {
             waitingMic = result
             waitingLang = lang
             waitingTrenMay = trenMay
@@ -127,14 +143,20 @@ class MainActivity : FlutterActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_MIC) return
+        val duoc = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        waitingPermission?.success(duoc)
+        waitingPermission = null
         val r = waitingMic ?: return
         waitingMic = null
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (duoc) {
             startStt(r, waitingLang, waitingTrenMay)
         } else {
             r.error("PERMISSION", "Chưa được phép dùng micro", null)
         }
     }
+
+    private fun coQuyenMicro() = Build.VERSION.SDK_INT < 23 ||
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private fun startStt(result: MethodChannel.Result, lang: String, trenMay: Boolean) {
         sttPending = result

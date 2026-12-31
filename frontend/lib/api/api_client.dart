@@ -122,14 +122,20 @@ class ApiClient implements TnpVisionApi {
       res = await call().timeout(timeout);
     } on TimeoutException {
       return const ApiFail('TIMEOUT', S.errTimeout);
-    } on SocketException {
+    } on IOException {
+      // Mất mạng, chứng chỉ https lỗi (sai giờ điện thoại, Wi-Fi bắt đăng nhập)...
       return const ApiFail('NETWORK', S.errOffline);
     } on http.ClientException {
       return const ApiFail('NETWORK', S.errOffline);
     } on FormatException {
       return const ApiFail('NETWORK', S.errOffline);
     }
-    return parseEnvelope(res.bodyBytes, parse);
+    final result = parseEnvelope(res.bodyBytes, parse);
+    // Cổng web trả trang lỗi (502, 503, 504) khi máy chủ phía sau đang tắt hoặc khởi động lại.
+    if (result is ApiFail<T> && result.code == 'BAD_RESPONSE' && res.statusCode >= 500) {
+      return const ApiFail('SERVER_DOWN', S.errServerDown);
+    }
+    return result;
   }
 
   /// Tách phản hồi. Nhận hai dạng:

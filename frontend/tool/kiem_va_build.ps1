@@ -109,8 +109,8 @@ if ($CaiLenMay -and $thietBi.Count -gt 0) {
   $abi = (& $adb -s $dich shell getprop ro.product.cpu.abi).Trim()
   $apk = Join-Path $apkDir "app-$abi-release.apk"
   if (-not (Test-Path $apk)) { $apk = $arm64 }
-  & $adb -s $dich install -r $apk
-  if ($LASTEXITCODE -ne 0) { Truot 'cài đặt' "adb install lỗi trên $dich." }
+  & (Join-Path $PSScriptRoot 'cai_len_may.ps1') -Apk $apk -May $dich
+  if ($LASTEXITCODE -ne 0) { Truot 'cài đặt' "Chưa cài được lên $dich (xem lý do ở trên)." }
   Dat 'cài đặt' "Đã cài $([IO.Path]::GetFileName($apk)) lên $dich ($abi)"
 }
 

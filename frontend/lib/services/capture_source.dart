@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -39,13 +40,25 @@ class DeviceCaptureSource implements CaptureSource {
   final ValueNotifier<CameraState> _state = ValueNotifier(CameraState.loading);
   CameraController? _controller;
 
+  /// Màn hình còn cần camera không. Mở camera mất vài trăm ms và lần đầu còn chờ hộp thoại xin quyền;
+  /// trong lúc đó app có thể đã đóng rồi mở lại (hộp thoại làm app tạm dừng).
+  bool _wanted = false;
+  Future<void>? _opening;
+
   @override
   ValueListenable<CameraState> get state => _state;
 
+  /// Gọi nhiều lần liền cũng chỉ mở một camera.
   @override
-  Future<void> open() async {
-    if (_controller?.value.isInitialized ?? false) return;
+  Future<void> open() {
+    _wanted = true;
+    if (_controller?.value.isInitialized ?? false) return Future.value();
+    return _opening ??= _openCamera().whenComplete(() => _opening = null);
+  }
+
+  Future<void> _openCamera() async {
     _state.value = CameraState.loading;
+    CameraController? controller;
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
@@ -53,23 +66,33 @@ class DeviceCaptureSource implements CaptureSource {
         return;
       }
       final back = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cameras.first);
-      final controller = CameraController(
+      controller = CameraController(
         back,
         resolution,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
       await controller.initialize();
-      await controller.setFlashMode(FlashMode.auto);
+      try {
+        await controller.setFlashMode(FlashMode.auto);
+      } on CameraException {
+        // Máy không có đèn flash: vẫn chụp được.
+      }
+      if (!_wanted) {
+        await controller.dispose();
+        return;
+      }
       _controller = controller;
       _state.value = CameraState.ready;
     } on CameraException catch (e) {
+      await controller?.dispose();
       _state.value = e.code.contains('Denied') ? CameraState.denied : CameraState.failed;
     }
   }
 
   @override
   Future<void> close() async {
+    _wanted = false;
     await stopFrameSampling();
     final c = _controller;
     _controller = null;
@@ -99,7 +122,10 @@ class DeviceCaptureSource implements CaptureSource {
     // Chụp thì ngừng lấy mẫu khung xem trước (màn hình chính bật lại khi quay về camera).
     await stopFrameSampling();
     final file = await c.takePicture();
-    return file.readAsBytes();
+    final bytes = await file.readAsBytes();
+    // Không để ảnh đã chụp dồn lại trong bộ nhớ tạm của app.
+    unawaited(File(file.path).delete().then<void>((_) {}, onError: (_) {}));
+    return bytes;
   }
 
   @override

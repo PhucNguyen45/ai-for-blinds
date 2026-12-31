@@ -188,6 +188,11 @@ class FakeBridge extends PlatformBridge {
 
   @override
   Future<void> openTtsSettings() async => ttsSettingsOpened++;
+
+  final awake = <bool>[];
+
+  @override
+  Future<void> keepAwake(bool on) async => awake.add(on);
 }
 
 class FakeLibrary implements LibrarySource {
@@ -216,6 +221,23 @@ class FakeLibrary implements LibrarySource {
   ], origin);
 }
 
+class NhieuSach implements LibrarySource {
+  const NhieuSach(this.so);
+  final int so;
+
+  @override
+  Future<LibraryData> load() async => LibraryData([
+    for (var i = 1; i <= so; i++)
+      Book(
+        id: '$i',
+        title: 'Sách $i',
+        subtitle: '1 trang',
+        color: 'lib',
+        pages: const [BookPage(number: 1, title: 'Một', text: 'Nội dung.')],
+      ),
+  ], LibraryOrigin.server);
+}
+
 /// Nhận giọng nói giả: trả lần lượt [results]; hết thì trả câu mặc định.
 class FakeSpeechInput implements SpeechInput {
   FakeSpeechInput({this.ok = true});
@@ -239,6 +261,18 @@ class FakeSpeechInput implements SpeechInput {
 
   @override
   Future<bool> available() async => ok;
+
+  /// Quyền micro: null là đã có sẵn, true/false là câu trả lời ở hộp thoại xin quyền.
+  bool? permissionAnswer;
+
+  @override
+  Future<bool> ensurePermission({Future<void> Function()? beforeAsk}) async {
+    final a = permissionAnswer;
+    if (a == null) return true;
+    await beforeAsk?.call();
+    if (a) permissionAnswer = null;
+    return a;
+  }
 
   @override
   Future<SttResult> listen() async {

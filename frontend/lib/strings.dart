@@ -8,6 +8,9 @@ class S {
 
   static const appName = 'TNP Vision';
 
+  /// Trùng `version` trong pubspec.yaml (có test giữ hai chỗ khớp nhau).
+  static const appVersion = '1.1.0';
+
   // Khởi động và hướng dẫn
   static const greeting = 'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
   static const tutorial =
@@ -21,6 +24,7 @@ class S {
       'rồi bấm nút âm lượng hoặc chạm hai lần vào giữa màn hình. '
       'Mép dưới có ba nút. Bên trái là Đọc lại, ở giữa là Hỏi, bên phải là Thư viện. '
       'Góc trên bên trái là Cài đặt, góc trên bên phải là Trợ giúp. '
+      'Trong màn hình Hỏi, bấm nút âm lượng rồi nói câu hỏi, hoặc nói: đọc lại, đọc chậm lại, quay lại. '
       'Khi đang ngắm, app nhắc nếu tối quá, máy rung hoặc máy nghiêng. Nghe tiếng báo sẵn sàng là chụp được. '
       'Chạm một lần để nghe tên nút, chạm hai lần để dùng. Rê ngón tay để dò các nút. '
       'Đang đọc mà muốn dừng, bạn chạm vào màn hình hoặc bấm nút âm lượng.';
@@ -58,6 +62,7 @@ class S {
   // Lỗi mạng (khi máy chủ không trả về được câu thông báo của nó)
   static const errTimeout = 'Máy chủ trả lời quá lâu. Bạn thử chụp lại nhé.';
   static const errOffline = 'Không kết nối được máy chủ. Bạn kiểm tra Wi-Fi và địa chỉ máy chủ trong Cài đặt.';
+  static const errServerDown = 'Máy chủ đang tạm ngừng. Bạn chờ một lát rồi thử lại nhé.';
   static const errBadData = 'Máy chủ trả về dữ liệu lạ. Bạn thử lại sau nhé.';
 
   // Màn hình chính: nhãn (TalkBack đọc, app cũng đọc khi chạm một lần)
@@ -126,7 +131,14 @@ class S {
       'Điện thoại chưa có nhận giọng nói tiếng Việt. Bạn vào cài đặt Google, mục Giọng nói, '
       'tải tiếng Việt.';
   static const sttUnavailable = 'Điện thoại này không có dịch vụ nhận giọng nói. Bạn dùng các câu hỏi gợi ý.';
+  static const sttAskPermission = 'Điện thoại sắp hỏi quyền dùng micro. Bạn chọn Cho phép để nói câu hỏi.';
   static const sttBusy = 'Micro đang bận, bạn thử lại sau giây lát.';
+  static const cmdHelp =
+      'Bạn có thể hỏi bất cứ điều gì về trang vừa chụp. Bạn cũng có thể nói: đọc lại, đọc chậm lại, '
+      'đọc nhanh hơn, dừng lại, hoặc quay lại.';
+  static const cmdStopped = 'Đã dừng.';
+  static const rateSlowest = 'Đây là tốc độ chậm nhất.';
+  static const rateFastest = 'Đây là tốc độ nhanh nhất.';
   static const sttOther = 'Không nhận được giọng nói. Bạn thử lại nhé.';
   static const sttOnDevice = 'Nhận giọng nói ngay trên máy';
   static const sttOnDeviceHint = 'Không cần mạng, giọng nói không gửi đi đâu. Tắt để dùng Google.';
@@ -151,6 +163,7 @@ class S {
   static const noteServer = 'Sách do nhóm số hóa. Sách ghi "chưa duyệt" là lời mô tả chưa có người kiểm tra lại.';
   static const noteCache = 'Đang dùng bản đã lưu từ lần trước, nghe được cả khi không có mạng.';
   static const libraryEmpty = 'Thư viện chưa có sách.';
+  static const moreBooks = 'Xem thêm sách';
   static const libraryNote = 'Sách mẫu để thử cách nghe sách. Kho sách thật sẽ tải từ máy chủ của nhóm.';
   static const prevPage = 'Trang trước';
   static const nextPage = 'Trang sau';
@@ -170,7 +183,7 @@ class S {
   static const pickImage = 'Đọc ảnh có sẵn';
   static const pickImageSub = 'Chọn ảnh trong máy';
   static const advanced = 'Cho người hỗ trợ';
-  static const advancedSub = 'Máy chủ, chế độ demo';
+  static const advancedSub = 'Máy chủ, giọng nói, demo';
   static const changeHint = 'Chạm hai lần để đổi.';
   static const openHint = 'Chạm hai lần để mở.';
   static const tryVoiceSentence = 'Đây là tốc độ đọc hiện tại.';

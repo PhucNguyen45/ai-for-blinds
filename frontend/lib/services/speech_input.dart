@@ -31,6 +31,10 @@ abstract class SpeechInput {
   /// Máy có dịch vụ nhận giọng nói không.
   Future<bool> available();
 
+  /// Có quyền micro chưa; chưa thì gọi [beforeAsk] (báo trước cho người dùng) rồi mới hiện hộp thoại xin quyền.
+  /// Làm trước lời mời nói, để hộp thoại không che mất lúc người dùng đang nói.
+  Future<bool> ensurePermission({Future<void> Function()? beforeAsk});
+
   /// Nghe một câu (tự dừng khi người dùng ngừng nói). Lần đầu Android hỏi quyền micro.
   Future<SttResult> listen();
 
@@ -67,6 +71,19 @@ class AndroidSpeechInput implements SpeechInput {
       return await _methods.invokeMethod<bool>('available', {'trenMay': _trenMay()}) ?? false;
     } on MissingPluginException {
       return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> ensurePermission({Future<void> Function()? beforeAsk}) async {
+    try {
+      if (await _methods.invokeMethod<bool>('hasPermission') ?? false) return true;
+      await beforeAsk?.call();
+      return await _methods.invokeMethod<bool>('askPermission') ?? false;
+    } on MissingPluginException {
+      return true;
     } on PlatformException {
       return false;
     }
