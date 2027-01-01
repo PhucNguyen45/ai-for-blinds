@@ -68,6 +68,50 @@ def test_good_capture_reaches_vlm_and_gate_can_be_disabled(tmp_path):
     assert calls
 
 
+@pytest.mark.parametrize("tra_loi,prompt", [
+    ("B", "b0s_v1"), ("B.", "b0s_v1"), ("**B**", "b0s_v1"),
+    ("A", "b0g_v1"), ("Bảng số liệu", "b0g_v1"), ("không rõ", "b0g_v1"),  # không chắc thì như học liệu
+])
+def test_image_kind_picks_prompt(tmp_path, tra_loi, prompt):
+    seen = []
+
+    def post(payload, api_key, base_url, timeout=None):
+        seen.append(payload)
+        text = tra_loi if len(seen) == 1 else "Một cái cốc màu trắng đặt trên bàn."
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
+
+    r = describe_page(page(tmp_path), post=post, env=ENV)
+    assert len(seen) == 2 and seen[0]["max_tokens"] < 20
+    assert r.status == "ok" and r.meta.prompt_id == prompt
+
+
+def test_classifier_failure_falls_back_to_study_prompt(tmp_path):
+    seen = []
+
+    def post(payload, api_key, base_url, timeout=None):
+        seen.append(payload)
+        if len(seen) == 1:
+            raise httpx.ReadTimeout("chậm")
+        return httpx.Response(200, json={"choices": [{"message": {"content": "1. Chủ đề: bảng."}, "finish_reason": "stop"}]})
+
+    r = describe_page(page(tmp_path), post=post, env=ENV)
+    assert r.status == "ok" and r.meta.prompt_id == "b0g_v1"
+
+
+def test_explicit_prompt_skips_classifier(tmp_path):
+    calls = []
+    assert describe_page(page(tmp_path), prompt_id="b0g_v1", post=vlm_calls(calls), env=ENV).status == "ok"
+    assert len(calls) == 1
+
+
+def test_preamble_is_removed(tmp_path):
+    def post(payload, api_key, base_url, timeout=None):
+        return httpx.Response(200, json={"choices": [{"message": {
+            "content": "Đây là mô tả hình ảnh: Một cái cốc trắng. Cốc có quai."}, "finish_reason": "stop"}]})
+    r = describe_page(page(tmp_path), prompt_id="b0s_v1", post=post, env=ENV)
+    assert r.summary_vi == "Một cái cốc trắng." and r.interpretation_vi.startswith("Một cái cốc")
+
+
 def test_corrupt_and_missing_images_are_errors_not_exceptions(tmp_path):
     bad = tmp_path / "bad.png"
     bad.write_bytes(b"not an image")

@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from contract.models import AnswerResult
-from vlm.ask import ACK, MAX_HISTORY_TURNS, ask_about_image, needs_calc
+from vlm.ask import ACK, MAX_HISTORY_TURNS, PROMPT_ID, ask_about_image, needs_calc
 
 def ask_plain(*a, **k):
     return ask_about_image(*a, calc=False, **k)
@@ -33,14 +33,14 @@ def reply(text, finish="stop", seen=None):
 def test_ok_answer_is_cleaned_and_follows_contract(img):
     r = ask_plain(img, "Cột nào cao nhất?", post=reply("**Cột Thứ Hai** cao nhất,\n bằng bốn mươi."), env=ENV)
     assert r.status == "ok" and r.answer_vi == "Cột Thứ Hai cao nhất, bằng bốn mươi."
-    assert r.meta.prompt_id == "ask_v2" and r.meta.usage.prompt_tokens == 7
+    assert r.meta.prompt_id == PROMPT_ID and r.meta.usage.prompt_tokens == 7
     AnswerResult.model_validate(json.loads(r.model_dump_json()))
 
 
 def test_context_order_matches_training_format(img):
     seen = []
     ask_plain(img, "Còn cột Thứ Ba?", description="Biểu đồ cột.", history=[("Cột nào cao nhất?", "Thứ Hai.")],
-                    post=reply("Ba mươi.", seen=seen), env=ENV)
+                    post=reply("Ba mươi.", seen=seen), env=ENV, prompt_id="ask_v2")
     roles = [m["role"] for m in seen[0]["messages"]]
     assert roles == ["system", "user", "assistant", "user", "assistant", "user"]
     msgs = seen[0]["messages"]
@@ -52,7 +52,7 @@ def test_context_order_matches_training_format(img):
 def test_ask_v3_noi_anh_khong_noi_trang(img):
     """ask_v3: lời dẫn nói "ảnh" (người dùng chụp cả đồ vật, người, cảnh vật); ask_v2 giữ câu khớp dữ liệu huấn luyện."""
     seen = []
-    ask_plain(img, "Đây là gì?", post=reply("Cái cốc.", seen=seen), env=ENV, prompt_id="ask_v3")
+    ask_plain(img, "Đây là gì?", post=reply("Cái cốc.", seen=seen), env=ENV)
     msgs = seen[0]["messages"]
     assert msgs[1]["content"][0]["text"] == "Đây là ảnh học sinh vừa chụp."
     assert "trang" not in msgs[2]["content"]
@@ -127,7 +127,7 @@ def test_calc_question_answered_in_json_without_calculation(img):
 
 def test_non_calculation_question_skips_calc_prompt(img):
     r = ask_about_image(img, "Cột nào cao nhất?", post=seq_reply("Cột Thứ Hai cao nhất."), env=ENV)
-    assert r.answer_vi == "Cột Thứ Hai cao nhất." and r.meta.prompt_id == "ask_v2"
+    assert r.answer_vi == "Cột Thứ Hai cao nhất." and r.meta.prompt_id == PROMPT_ID
     assert r.meta.usage.prompt_tokens == 5  # chỉ một lượt gọi
 
 
@@ -149,5 +149,5 @@ def test_needs_calc(q, expected):
 ])
 def test_bad_calc_output_falls_back_to_plain_answer(img, bad):
     r = ask_about_image(img, "Tính tổng giúp mình", post=seq_reply(bad, "Câu trả lời trực tiếp."), env=ENV)
-    assert r.answer_vi == "Câu trả lời trực tiếp." and r.meta.prompt_id == "ask_calc_v2+ask_v2"
+    assert r.answer_vi == "Câu trả lời trực tiếp." and r.meta.prompt_id == f"ask_calc_v2+{PROMPT_ID}"
     assert r.meta.usage.prompt_tokens == 10  # cộng cả hai lượt gọi

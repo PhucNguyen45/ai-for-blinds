@@ -144,6 +144,8 @@ def test_b0_result_unknown_type_guessed_from_first_sentence(client, fake):
     ("Trang có một bảng số ngày mưa.", "table"),
     ("Sơ đồ khối mô tả các bước; mỗi bước kèm một biểu đồ nhỏ.", "figure"),  # từ đến trước thắng
     ("Trang có hai đoạn chữ ngắn.", None),
+    ("Ảnh chụp một bảng hiệu cửa hàng màu đỏ trên phố.", None),  # đồ vật, không phải bảng số liệu
+    ("Ảnh chụp một bảng giá đồ uống dán trên tường.", "table"),
     ("Câu đầu không có gì. Câu sau mới nói biểu đồ.", None),  # chỉ xét câu đầu
 ])
 def test_guess_page_type(text, kind):

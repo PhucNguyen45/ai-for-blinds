@@ -26,15 +26,15 @@ from PIL import Image, ImageFilter, ImageStat
 # Gợi ý chụp lại (nguồn duy nhất; bộ sinh dữ liệu huấn luyện cũng dùng lại các câu này).
 CAPTURE_GUIDANCE = {
     "blur": [
-        "Ảnh bị mờ nên mình chưa đọc rõ được nội dung. Bạn giữ điện thoại thật chắc tay, lùi ra một chút để cả trang vào khung, rồi chụp lại nhé.",
-        "Ảnh này mờ quá, mình không đọc được chữ và số. Bạn giữ yên điện thoại vài giây trước khi chụp, rồi thử lại nhé.",
+        "Ảnh bị mờ nên mình chưa nhìn rõ được nội dung. Bạn giữ điện thoại thật chắc tay, lùi ra một chút, rồi chụp lại nhé.",
+        "Ảnh này mờ quá, mình không nhìn rõ được. Bạn giữ yên điện thoại vài giây trước khi chụp, rồi thử lại nhé.",
     ],
     "dark": [
-        "Ảnh quá tối nên mình không đọc được. Bạn bật đèn hoặc đưa trang sách ra chỗ sáng hơn rồi chụp lại nhé.",
-        "Trang sách đang bị thiếu sáng, mình chưa nhìn rõ. Bạn thử chụp lại ở nơi có ánh sáng tốt hơn nhé.",
+        "Ảnh quá tối nên mình không nhìn rõ được. Bạn bật đèn hoặc ra chỗ sáng hơn rồi chụp lại nhé.",
+        "Ảnh đang bị thiếu sáng, mình chưa nhìn rõ. Bạn thử chụp lại ở nơi có ánh sáng tốt hơn nhé.",
     ],
     "glare": [
-        "Ảnh bị chói sáng che mất một phần nên mình không đọc đủ. Bạn nghiêng nhẹ điện thoại hoặc tránh ánh đèn rọi thẳng vào trang rồi chụp lại nhé.",
+        "Ảnh bị chói sáng che mất một phần nên mình không đọc đủ. Bạn nghiêng nhẹ điện thoại hoặc tránh ánh đèn rọi thẳng vào rồi chụp lại nhé.",
         "Có một vùng bị loá sáng trên ảnh. Bạn đổi góc cầm điện thoại một chút để hết loá rồi chụp lại nhé.",
     ],
     "cropped_left": ["Hình bị cắt mất phần bên trái. Bạn dịch điện thoại sang trái một chút và lùi ra xa hơn để thấy đủ cả hình rồi chụp lại nhé."],

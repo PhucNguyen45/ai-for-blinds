@@ -37,14 +37,15 @@ _KIND_WORDS = [
     ("lược đồ", "map"),
     ("sơ đồ", "figure"),
     ("hình vẽ", "figure"),
-    ("bảng", "table"),
+    # không tính bảng hiệu, bảng tên, bảng đen...: đó là đồ vật, cảnh vật chứ không phải bảng số liệu
+    (r"bảng(?! (?:hiệu|tên|đen|trắng|xanh|quảng cáo|chỉ dẫn|chỉ đường|điện))", "table"),
 ]
 
 
 def guess_page_type(text: str) -> str | None:
     """Loại trang theo câu đầu của lời mô tả; None nếu không có từ khóa nào."""
     first = re.split(r"(?<=[.!?…])\s|\n", (text or "").strip(), maxsplit=1)[0].lower()
-    found = [(first.find(w), kind) for w, kind in _KIND_WORDS if re.search(rf"\b{w}\b", first)]
+    found = [(m.start(), kind) for w, kind in _KIND_WORDS if (m := re.search(rf"\b{w}\b", first))]
     return min(found)[1] if found else None
 
 # error.code (hợp đồng v0.1) -> (HTTP, mã API v1, câu đọc cho người dùng)

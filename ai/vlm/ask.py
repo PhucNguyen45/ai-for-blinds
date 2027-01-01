@@ -1,7 +1,8 @@
 """Hỏi đáp theo hình: câu hỏi của học sinh về trang đã chụp -> AnswerResult.
 
-Ngữ cảnh gửi cho VLM theo thứ tự: prompt hệ thống `ask_v2`; ảnh cùng lời mô tả đã đọc cho học sinh; các lượt
-hỏi đáp trước (nếu có); câu hỏi mới. Định dạng này trùng với dữ liệu huấn luyện (`finetune/export_sft.py`).
+Ngữ cảnh gửi cho VLM theo thứ tự: prompt hệ thống `ask_v3`; ảnh cùng lời mô tả đã đọc cho học sinh; các lượt
+hỏi đáp trước (nếu có); câu hỏi mới. Thứ tự này trùng với dữ liệu huấn luyện (`finetune/export_sft.py`); dữ liệu đó
+sinh với ask_v2, nên sinh thêm nhãn cho cùng bộ thì truyền `prompt_id="ask_v2"`.
 
 Như `describe_image`, hàm KHÔNG ném ngoại lệ vì lỗi vận hành: trả `status="error"` kèm `error`.
 """
@@ -27,7 +28,7 @@ from vlm.common import (
 )
 from vlm.providers import ConfigError, resolve_provider
 
-PROMPT_ID = "ask_v2"  # v2 (30/11): ngắn gọn, thường một câu, không đoán (ask_v1 cũ: một đến bốn câu)
+PROMPT_ID = "ask_v3"  # v3 (01/01/2027): như v2 nhưng không mặc định ảnh là trang sách, và trả lời được câu hỏi cảm nhận
 CALC_PROMPT_ID = "ask_calc_v2"  # model viết biểu thức, mã tính kết quả (xem vlm/calc.py)
 MAX_QUESTION_CHARS = 500
 MAX_HISTORY_TURNS = 6  # giữ ngữ cảnh gọn để không tràn context của model nhỏ
@@ -93,7 +94,7 @@ def ask_about_image(
     """Trả lời một câu hỏi về ảnh. `history` là danh sách (câu hỏi, câu trả lời) của các lượt trước.
 
     `calc=True` và câu hỏi cần tính (`needs_calc`): model viết biểu thức và mã tính kết quả (xem `vlm/calc.py`); nếu model
-    không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng prompt `ask_v2`."""
+    không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng `prompt_id`."""
     question = unicodedata.normalize("NFC", (question or "").strip())
     calc = calc and needs_calc(question)
     prompt_id = prompt_id or PROMPT_ID

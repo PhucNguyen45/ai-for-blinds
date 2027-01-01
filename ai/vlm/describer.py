@@ -22,7 +22,7 @@ from dotenv import dotenv_values
 from contract.models import DescriptionResult, Meta, Usage
 from vlm.client import build_chat_payload, post_chat_completion
 from vlm.common import (
-    AI_ROOT, MAX_IMAGE_BYTES, SUPPORTED_SUFFIXES, UNREADABLE_RE, PostFn, StageFailure, chat_vi, error_result, extract_summary,
+    AI_ROOT, MAX_IMAGE_BYTES, SUPPORTED_SUFFIXES, PREAMBLE_RE, UNREADABLE_RE, PostFn, StageFailure, chat_vi, error_result, extract_summary,
     load_prompt, strip_markdown,
 )
 from vlm.providers import ConfigError, resolve_provider
@@ -85,7 +85,7 @@ def describe_image(
     meta.usage = Usage(prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"))
 
     truncated = meta.finish_reason == "length"
-    text = strip_markdown(unicodedata.normalize("NFC", text))
+    text = PREAMBLE_RE.sub("", strip_markdown(unicodedata.normalize("NFC", text)))
     flagged = UNREADABLE_RE.match(text)
     if flagged:
         reason = re.sub(r"\s+", " ", text[flagged.end():]).strip() or (

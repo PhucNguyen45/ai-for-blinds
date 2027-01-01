@@ -23,6 +23,9 @@ PROMPT_ID_RE = re.compile(r"^[a-z0-9_]+$")
 # Prompt có hướng dẫn "ảnh không đọc được" yêu cầu model mở đầu bằng cụm này (ví dụ prompt b0g_v1).
 UNREADABLE_RE = re.compile(r"^\W*kh[oô]ng\s+đ[oọ]c\s+đ[uư][oơợ]c\s*[:\-–—]?\s*", re.I)
 
+# Lời mở đầu thừa mà model hay thêm dù prompt đã cấm: "Đây là mô tả hình ảnh:", "Dưới đây là phần diễn giải:"
+PREAMBLE_RE = re.compile(r"^\W*(?:đây là|dưới đây là|sau đây là)\s+(?:lời |phần |bản )?(?:mô tả|diễn giải)[^:.\n]{0,60}:\s*", re.I)
+
 PostFn = Callable[..., httpx.Response]
 
 

@@ -31,7 +31,7 @@ from .vlm import VLMError, VLMTimeout, get_vlm, parse_describe_output
 app = FastAPI(title="TNP Vision API", version="1.0.0", description="Trợ lý đọc học liệu cho học sinh khiếm thị")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-UNREADABLE_FALLBACK = "Mình chưa đọc được trang này. Bạn thử chụp lại, giữ máy thẳng và đủ sáng nhé."
+UNREADABLE_FALLBACK = "Mình chưa xem được ảnh này. Bạn thử chụp lại, giữ máy thẳng và đủ sáng nhé."
 
 
 class ApiError(Exception):
