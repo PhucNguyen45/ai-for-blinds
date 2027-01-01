@@ -4,23 +4,26 @@ import 'package:flutter/material.dart';
 ///
 /// - Nền gần đen, chữ trắng ngà, điểm nhấn **vàng gạch dẫn đường** (màu gạch lát vỉa hè
 ///   dành cho người khiếm thị). Mọi cặp chữ/nền đạt tương phản trên 7:1 (WCAG AAA).
-/// - Mỗi nút chính một màu (vàng, xanh trời, xanh lá) kèm biểu tượng và chữ:
-///   màu chỉ giúp người nhìn kém tìm nhanh, không bao giờ là cách phân biệt duy nhất.
+/// - Mỗi chức năng một màu, kèm biểu tượng và chữ: vàng = chụp và đọc, xanh trời = Hỏi, xanh lá = Thư viện,
+///   tím = Cài đặt. Nút trên màn hình chính và đầu màn hình con cùng màu, nên liếc qua là biết đang ở đâu.
+///   Màu chỉ giúp người nhìn kém tìm nhanh, không bao giờ là cách phân biệt duy nhất.
+/// - Hình chủ đạo là logo "Mắt sóng âm" (`EyeMark`): nút chụp, lúc app nói, lúc app nghe đều là con mắt này.
 /// - Phông Be Vietnam Pro (đóng gói sẵn, chạy không cần mạng), thiết kế cho dấu tiếng Việt.
 class AppTheme {
   AppTheme._();
 
   static const font = 'BeVietnamPro';
 
-  static const ink = Color(0xFF0B0B0C); // nền
-  static const surface = Color(0xFF17171A); // thẻ
-  static const surfaceHigh = Color(0xFF222227); // hàng bấm được
+  static const ink = Color(0xFF0B0B0F); // nền
+  static const surface = Color(0xFF18181F); // thẻ
+  static const surfaceHigh = Color(0xFF25252E); // hàng bấm được
   static const line = Color(0xFF3A3A41);
   static const paper = Color(0xFFF5F4EE); // chữ chính
   static const mute = Color(0xFFB4B2A8); // chữ phụ, ~9:1 trên nền
-  static const guide = Color(0xFFFFD400); // vàng dẫn đường: chụp, đọc lại, câu đang đọc
-  static const ask = Color(0xFF8EC9FF); // Hỏi
-  static const lib = Color(0xFF86E3AE); // Thư viện
+  static const guide = Color(0xFFFFD60A); // vàng dẫn đường: chụp, đọc lại, câu đang đọc
+  static const ask = Color(0xFF6CBBFF); // Hỏi
+  static const lib = Color(0xFF4FE0A0); // Thư viện
+  static const setup = Color(0xFFC6B2FF); // Cài đặt
   static const danger = Color(0xFFFF8A7A);
 
   // Tên cũ, giữ cho mã đang dùng.
@@ -31,7 +34,7 @@ class AppTheme {
   /// Vùng chạm tối thiểu theo yêu cầu UI-21.
   static const minTouch = 80.0;
   static const tileHeight = 116.0;
-  static const radius = 24.0;
+  static const radius = 28.0;
 
   static ThemeData build() {
     final base = ThemeData(

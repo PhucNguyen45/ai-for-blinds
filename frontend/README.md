@@ -8,7 +8,7 @@ App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằ
 |---|---|---|---|---|---|
 | ![](docs/anh-giao-dien/1-man-hinh-chinh.png) | ![](docs/anh-giao-dien/3-dang-doc-trang.png) | ![](docs/anh-giao-dien/4-ket-qua.png) | ![](docs/anh-giao-dien/5-hoi.png) | ![](docs/anh-giao-dien/7-doc-sach.png) | ![](docs/anh-giao-dien/8-cai-dat.png) |
 
-Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (31/12/2026, bản 1.1.0, chế độ demo, hình camera là trang sách vẽ sẵn). Đổi giao diện thì chạy lại lệnh này.
+Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (01/01/2027, bản 1.2.0, chế độ demo, hình camera là trang sách vẽ sẵn). Đổi giao diện thì chạy lại lệnh này.
 
 ## Chạy thử nhanh nhất (không cần điện thoại, không cần máy chủ)
 

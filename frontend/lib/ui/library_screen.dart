@@ -10,11 +10,20 @@ import 'explore.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// Màu bìa sách. Không dùng xanh lá, để bìa tách hẳn khỏi đầu màn hình Thư viện.
 Color _bookColor(String key) => switch (key) {
   'ask' => AppTheme.ask,
-  'guide' => AppTheme.guide,
-  _ => AppTheme.lib,
+  'guide' => AppTheme.setup,
+  _ => AppTheme.guide,
 };
+
+/// Số lớp trong tên sách ("Tiếng Việt 4, tập 1" → "4"), vẽ lớn trên bìa.
+String? _grade(String title) => RegExp(r'(?<!tập )\b(1[0-2]|[1-9])\b', caseSensitive: false).stringMatch(title);
+
+/// Tên in trên bìa: số lớp đứng cuối tên đã vẽ lớn bên cạnh thì không lặp lại ("Toán 3" → "Toán" và số 3).
+/// App vẫn đọc đủ tên sách.
+String _coverTitle(String title, String? grade) =>
+    grade != null && title.endsWith(' $grade') ? title.substring(0, title.length - grade.length - 1) : title;
 
 /// Thư viện sách đã số hóa: lấy từ máy chủ của nhóm (`/v1/library`), mất mạng thì dùng bản đã lưu,
 /// chưa từng tải được thì dùng sách mẫu trong app (xem `library/library_data.dart`).
@@ -78,14 +87,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       body: ExploreScope(
         feedback: widget.services,
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FutureBuilder<LibraryData>(
                   future: _data,
                   builder: (context, snap) => ScreenHeader(
+                    color: AppTheme.lib,
                     title: S.library,
                     intro: _introNow,
                     badge: switch (snap.data?.origin) {
@@ -97,30 +108,41 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onIntro: () => _c.announce(_introNow),
                   ),
                 ),
-                const SizedBox(height: 6),
                 Expanded(
-                  child: FutureBuilder<LibraryData>(
-                    future: _data,
-                    builder: (context, snap) {
-                      final books = snap.data?.books ?? const <Book>[];
-                      final note = switch (snap.data?.origin) {
-                        LibraryOrigin.server => S.noteServer,
-                        LibraryOrigin.cache => S.noteCache,
-                        _ => S.libraryNote,
-                      };
-                      if (snap.connectionState != ConnectionState.done) {
-                        return const Center(child: CircularProgressIndicator(color: AppTheme.guide));
-                      }
-                      if (books.isEmpty) {
-                        return const Center(
-                          child: Text(S.libraryEmpty, style: TextStyle(fontSize: 20, color: AppTheme.mute)),
-                        );
-                      }
-                      return LayoutBuilder(builder: (context, box) => _shelf(books, note, box.maxHeight));
-                    },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 6),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: FutureBuilder<LibraryData>(
+                            future: _data,
+                            builder: (context, snap) {
+                              final books = snap.data?.books ?? const <Book>[];
+                              final note = switch (snap.data?.origin) {
+                                LibraryOrigin.server => S.noteServer,
+                                LibraryOrigin.cache => S.noteCache,
+                                _ => S.libraryNote,
+                              };
+                              if (snap.connectionState != ConnectionState.done) {
+                                return const Center(child: CircularProgressIndicator(color: AppTheme.guide));
+                              }
+                              if (books.isEmpty) {
+                                return const Center(
+                                  child: Text(S.libraryEmpty, style: TextStyle(fontSize: 20, color: AppTheme.mute)),
+                                );
+                              }
+                              return LayoutBuilder(builder: (context, box) => _shelf(books, note, box.maxHeight));
+                            },
+                          ),
+                        ),
+                        BackBar(onActivate: _back),
+                      ],
+                    ),
                   ),
                 ),
-                BackBar(onActivate: _back),
               ],
             ),
           ),
@@ -132,7 +154,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// Sách chia đều chỗ có sẵn, không cuộn (rê ngón tay là để dò nút). Không đủ chỗ thì hiện từng nhóm,
   /// hàng cuối là "Xem thêm sách", hết thì vòng lại từ đầu.
   Widget _shelf(List<Book> books, String note, double height) {
-    const minRow = 96.0, maxRow = 150.0;
+    const minRow = 96.0, maxRow = 190.0;
     final fit = (height / minRow).floor().clamp(2, 1 << 20);
     final paged = books.length > fit;
     final per = paged ? fit - 1 : books.length;
@@ -187,7 +209,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
-/// Thẻ sách: bìa màu có biểu tượng, tên sách lớn, số trang.
+/// Thẻ sách: cả thẻ là bìa màu, tên sách lớn, số lớp cỡ rất lớn bên phải, gáy sách bên trái.
 class _BookCard extends StatelessWidget {
   const _BookCard({required this.book, required this.onOpen});
   final Book book;
@@ -195,7 +217,7 @@ class _BookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _bookColor(book.color);
+    final grade = _grade(book.title);
     return ExploreTarget(
       label: book.title,
       spoken: '${book.title}. ${book.pages.length} trang. ${S.openHint}',
@@ -204,32 +226,18 @@ class _BookCard extends StatelessWidget {
         focused: focused,
         child: Container(
           decoration: BoxDecoration(
-            color: AppTheme.surfaceHigh,
+            color: _bookColor(book.color),
             borderRadius: BorderRadius.circular(AppTheme.radius),
-            border: Border.all(color: AppTheme.line, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 92,
-                color: color,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: 10,
-                      top: 0,
-                      bottom: 0,
-                      child: Container(width: 3, color: AppTheme.ink.withValues(alpha: 0.18)),
-                    ),
-                    const Center(child: Icon(Icons.auto_stories_rounded, size: 40, color: AppTheme.ink)),
-                  ],
-                ),
-              ),
+              const SizedBox(width: 14),
+              Container(width: 4, color: AppTheme.ink),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
                   child: LayoutBuilder(
                     builder: (context, box) => FittedBox(
                       fit: BoxFit.scaleDown,
@@ -241,18 +249,22 @@ class _BookCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              book.title,
-                              maxLines: 2,
+                              _coverTitle(book.title, grade),
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 21,
-                                height: 1.2,
+                                fontSize: 25,
+                                height: 1.15,
+                                letterSpacing: -0.4,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.paper,
+                                color: AppTheme.ink,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(book.subtitle, style: const TextStyle(fontSize: 15, color: AppTheme.mute)),
+                            const SizedBox(height: 8),
+                            Text(
+                              book.subtitle,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.ink),
+                            ),
                           ],
                         ),
                       ),
@@ -260,9 +272,26 @@ class _BookCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(right: 10),
-                child: Icon(Icons.chevron_right_rounded, size: 30, color: AppTheme.mute),
+              SizedBox(
+                width: 96,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: FittedBox(
+                    child: grade == null
+                        ? const Icon(Icons.auto_stories_rounded, size: 64, color: AppTheme.ink)
+                        : Text(
+                            grade,
+                            textScaler: TextScaler.noScaling,
+                            style: const TextStyle(
+                              fontSize: 120,
+                              height: 1,
+                              letterSpacing: -4,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.ink,
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -323,51 +352,64 @@ class _BookScreenState extends State<BookScreen> {
       body: ExploreScope(
         feedback: widget.services,
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ScreenHeader(
+                  color: _bookColor(b.color),
                   title: b.title,
                   intro: '${b.title}. ${_pageIntro()} Trang ${_index + 1} trên ${b.pages.length}.',
                   badge: '${_index + 1}/${b.pages.length}',
                   onIntro: () => _read(withTitle: true),
                 ),
-                Expanded(child: _pageTarget()),
-                SizedBox(
-                  height: 104,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _NavTile(
-                          label: S.prevPage,
-                          icon: Icons.chevron_left_rounded,
-                          color: AppTheme.surfaceHigh,
-                          onActivate: () => unawaited(_go(-1)),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 6),
+                        Expanded(child: _pageTarget()),
+                        SizedBox(
+                          height: 104,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: _NavTile(
+                                  label: S.prevPage,
+                                  icon: Icons.chevron_left_rounded,
+                                  color: AppTheme.surfaceHigh,
+                                  onActivate: () => unawaited(_go(-1)),
+                                ),
+                              ),
+                              Expanded(
+                                child: _NavTile(
+                                  label: S.readPage,
+                                  icon: Icons.play_arrow_rounded,
+                                  color: AppTheme.guide,
+                                  onActivate: () => unawaited(_read()),
+                                ),
+                              ),
+                              Expanded(
+                                child: _NavTile(
+                                  label: S.nextPage,
+                                  icon: Icons.chevron_right_rounded,
+                                  color: AppTheme.surfaceHigh,
+                                  onActivate: () => unawaited(_go(1)),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _NavTile(
-                          label: S.readPage,
-                          icon: Icons.play_arrow_rounded,
-                          color: AppTheme.guide,
-                          onActivate: () => unawaited(_read()),
-                        ),
-                      ),
-                      Expanded(
-                        child: _NavTile(
-                          label: S.nextPage,
-                          icon: Icons.chevron_right_rounded,
-                          color: AppTheme.surfaceHigh,
-                          onActivate: () => unawaited(_go(1)),
-                        ),
-                      ),
-                    ],
+                        BackBar(onActivate: _back),
+                      ],
+                    ),
                   ),
                 ),
-                BackBar(onActivate: _back),
               ],
             ),
           ),
@@ -387,41 +429,44 @@ class _BookScreenState extends State<BookScreen> {
           focused: focused,
           radius: 26,
           child: Container(
-            decoration: BoxDecoration(
-              color: AppTheme.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppTheme.line, width: 1.5),
-            ),
+            decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(26)),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 8,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: _bookColor(widget.book.color),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Trang',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.mute),
+                        ),
+                        Text(
+                          '${_page.number}',
+                          style: TextStyle(
+                            fontSize: 44,
+                            height: 1,
+                            letterSpacing: -1.5,
+                            fontWeight: FontWeight.w800,
+                            color: _bookColor(widget.book.color),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 16),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Trang ${_page.number}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.mute),
-                          ),
-                          Text(
-                            _page.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.paper),
-                          ),
-                        ],
+                      child: Text(
+                        _page.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.paper,
+                        ),
                       ),
                     ),
                   ],
@@ -434,7 +479,7 @@ class _BookScreenState extends State<BookScreen> {
                   child: ReadingText(
                     sentences: splitSentences(_page.text),
                     active: _c.readingId == BookScreen.readingId ? _c.sentenceIndex : -1,
-                    fontSize: 21,
+                    fontSize: 23,
                   ),
                 ),
               ],
@@ -463,11 +508,7 @@ class _NavTile extends StatelessWidget {
       builder: (context, focused) => FocusFrame(
         focused: focused,
         child: Container(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(AppTheme.radius),
-            border: color == AppTheme.guide ? null : Border.all(color: AppTheme.line, width: 1.5),
-          ),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppTheme.radius)),
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -476,10 +517,11 @@ class _NavTile extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 34, color: fg),
+                    Icon(icon, size: 32, color: fg),
                     Text(
-                      label,
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: fg),
+                      label.replaceFirst(' ', '\n'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 19, height: 1.1, fontWeight: FontWeight.w800, color: fg),
                     ),
                   ],
                 ),

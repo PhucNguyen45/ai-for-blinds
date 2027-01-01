@@ -9,7 +9,7 @@ class S {
   static const appName = 'TNP Vision';
 
   /// Trùng `version` trong pubspec.yaml (có test giữ hai chỗ khớp nhau).
-  static const appVersion = '1.1.0';
+  static const appVersion = '1.2.0';
 
   // Khởi động và hướng dẫn
   static const greeting = 'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';

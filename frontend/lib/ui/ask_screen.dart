@@ -38,12 +38,8 @@ class AskScreen extends StatefulWidget {
   State<AskScreen> createState() => _AskScreenState();
 }
 
-class _AskScreenState extends State<AskScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver
-    implements ExploreFeedback {
+class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver implements ExploreFeedback {
   final _scope = GlobalKey<ExploreScopeState>();
-  // Tạo ngay trong initState (không để lười): dispose() không được là nơi tạo lần đầu.
-  late final AnimationController _pulse;
 
   /// null: đang kiểm tra máy có nhận giọng nói không.
   bool? _sttOk;
@@ -63,7 +59,6 @@ class _AskScreenState extends State<AskScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     _init();
   }
 
@@ -92,7 +87,6 @@ class _AskScreenState extends State<AskScreen>
     unawaited(_partialSub?.cancel());
     unawaited(_volumeSub?.cancel()); // không await: lời gọi sang Android
     if (_listening) unawaited(_stt.cancel());
-    _pulse.dispose();
     super.dispose();
   }
 
@@ -136,7 +130,6 @@ class _AskScreenState extends State<AskScreen>
       _listening = true;
       _partial = '';
     });
-    if (!MediaQuery.disableAnimationsOf(context)) _pulse.repeat(reverse: true);
     // Chốt chặn: dịch vụ nhận giọng có thể chờ mạng mãi không trả lời (đã gặp trên máy ảo).
     // Sau [nghiToiDa] tự dừng thu âm (vẫn lấy phần đã nghe); thêm [choKetQua] nữa thì huỷ hẳn và báo lỗi mạng.
     var hetGio = false;
@@ -153,7 +146,6 @@ class _AskScreenState extends State<AskScreen>
     dung.cancel();
     huy.cancel();
     if (!mounted) return;
-    _pulse.stop();
     setState(() => _listening = false);
     switch (r) {
       case SttText(:final text) when isFiller(text):
@@ -215,36 +207,49 @@ class _AskScreenState extends State<AskScreen>
         key: _scope,
         feedback: this,
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: ListenableBuilder(
               listenable: _c,
               builder: (context, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ScreenHeader(
+                    color: AppTheme.ask,
                     title: S.askTitle,
                     intro: noStt ? S.askOpenNoStt : S.askOpen,
                     onIntro: () => _c.announce(noStt ? S.askOpenNoStt : S.askOpen),
                     trailing: _thumb(),
                   ),
-                  Expanded(child: _answerTarget(noStt)),
-                  if (noStt)
-                    for (final q in S.askSuggestions)
-                      SizedBox(
-                        height: 84,
-                        child: RowButton(
-                          title: q,
-                          spoken: '$q. Chạm hai lần để hỏi.',
-                          icon: Icons.chat_bubble_rounded,
-                          accent: AppTheme.ask,
-                          onActivate: () => unawaited(_c.ask(q)),
-                        ),
-                      )
-                  else
-                    _micTile(),
-                  const SizedBox(height: 2),
-                  BackBar(onActivate: _back),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 6),
+                          Expanded(child: _answerTarget(noStt)),
+                          if (noStt)
+                            for (final q in S.askSuggestions)
+                              SizedBox(
+                                height: 84,
+                                child: RowButton(
+                                  title: q,
+                                  spoken: '$q. Chạm hai lần để hỏi.',
+                                  icon: Icons.chat_bubble_rounded,
+                                  accent: AppTheme.ask,
+                                  onActivate: () => unawaited(_c.ask(q)),
+                                ),
+                              )
+                          else
+                            _micTile(),
+                          const SizedBox(height: 2),
+                          BackBar(onActivate: _back),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -256,7 +261,8 @@ class _AskScreenState extends State<AskScreen>
 
   Widget _micTile() {
     final on = _listening;
-    final color = on ? AppTheme.guide : AppTheme.ask;
+    // Đang nghe: khung trên đã vàng cả mảng, nút này chuyển trắng để không lẫn vào nhau.
+    final color = on ? AppTheme.paper : AppTheme.ask;
     return ExploreTarget(
       label: on ? S.micStop : S.mic,
       spoken: on ? S.micStopSay : S.micSay,
@@ -274,10 +280,10 @@ class _AskScreenState extends State<AskScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(color: AppTheme.ink.withValues(alpha: 0.12), shape: BoxShape.circle),
-                  child: Icon(on ? Icons.stop_rounded : Icons.mic_rounded, size: 38, color: AppTheme.ink),
+                  width: 72,
+                  height: 72,
+                  decoration: const BoxDecoration(color: AppTheme.ink, shape: BoxShape.circle),
+                  child: Icon(on ? Icons.stop_rounded : Icons.mic_rounded, size: 42, color: color),
                 ),
                 const SizedBox(width: 16),
                 Column(
@@ -286,7 +292,12 @@ class _AskScreenState extends State<AskScreen>
                   children: [
                     Text(
                       on ? S.listeningShown : S.mic,
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.ink),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        letterSpacing: -0.4,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.ink,
+                      ),
                     ),
                     Text(
                       on ? 'Chạm để dừng' : 'hoặc bấm nút âm lượng',
@@ -330,11 +341,10 @@ class _AskScreenState extends State<AskScreen>
         radius: 26,
         child: Container(
           decoration: BoxDecoration(
-            color: AppTheme.surface,
+            color: _listening ? AppTheme.guide : AppTheme.surface,
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: _listening ? AppTheme.guide : AppTheme.line, width: _listening ? 2.5 : 1.5),
           ),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(18),
           child: _listening ? _listeningBody() : _answerBody(noStt),
         ),
       ),
@@ -347,31 +357,12 @@ class _AskScreenState extends State<AskScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ScaleTransition(
-              scale: Tween(begin: 0.9, end: 1.08).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: AppTheme.guide,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: AppTheme.guide.withValues(alpha: 0.45), blurRadius: 28, spreadRadius: 4),
-                  ],
-                ),
-                child: const Icon(Icons.mic_rounded, size: 52, color: AppTheme.ink),
-              ),
-            ),
+            const VoiceEye(active: true, size: 168),
             const SizedBox(height: 18),
             Text(
               _partial.isEmpty ? S.listeningShown : '“$_partial”',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: _partial.isEmpty ? 22 : 21,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
-                color: _partial.isEmpty ? AppTheme.guide : AppTheme.paper,
-              ),
+              style: TextStyle(fontSize: 26, height: 1.4, fontWeight: FontWeight.w700, color: AppTheme.ink),
             ),
           ],
         ),
@@ -387,10 +378,19 @@ class _AskScreenState extends State<AskScreen>
 
     if (question == null && !failed) {
       return Center(
-        child: Text(
-          noStt ? S.askEmptyShownNoStt : S.askEmptyShown,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19, height: 1.4, fontWeight: FontWeight.w600, color: AppTheme.mute),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const EyeMark(size: 104, color: AppTheme.ask),
+              const SizedBox(height: 14),
+              Text(
+                noStt ? S.askEmptyShownNoStt : S.askEmptyShown,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 21, height: 1.4, fontWeight: FontWeight.w600, color: AppTheme.paper),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -401,6 +401,7 @@ class _AskScreenState extends State<AskScreen>
           Flexible(
             child: Align(
               alignment: Alignment.topRight,
+              heightFactor: 1,
               child: Container(
                 clipBehavior: Clip.hardEdge,
                 margin: const EdgeInsets.only(left: 36, bottom: 12),
@@ -418,7 +419,7 @@ class _AskScreenState extends State<AskScreen>
                   question,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.ink),
+                  style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: AppTheme.ink),
                 ),
               ),
             ),
@@ -448,7 +449,7 @@ class _AskScreenState extends State<AskScreen>
               : ReadingText(
                   sentences: splitSentences(turns.last.answer),
                   active: _c.readingId == ReaderController.answerId ? _c.sentenceIndex : -1,
-                  fontSize: 21,
+                  fontSize: 24,
                 ),
         ),
       ],

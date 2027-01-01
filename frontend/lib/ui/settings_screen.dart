@@ -79,8 +79,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ExploreScope(
         feedback: widget.services,
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: ListenableBuilder(
               listenable: _s,
               builder: (context, _) {
@@ -90,31 +91,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: _s.ratePreset.name,
                     spoken: '${S.speechRate}: ${_s.ratePreset.name}. ${S.changeHint}',
                     icon: Icons.speed_rounded,
-                    accent: AppTheme.guide,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_cycleRate()),
                   ),
                   RowButton(
                     title: S.sound,
                     value: _onOff(_s.soundOn),
+                    valueOn: _s.soundOn,
                     spoken: '${S.sound}: ${_onOff(_s.soundOn)}. ${S.changeHint}',
                     icon: Icons.music_note_rounded,
-                    accent: AppTheme.guide,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_toggleSound()),
                   ),
                   RowButton(
                     title: S.vibrate,
                     value: _onOff(_s.vibrateOn),
+                    valueOn: _s.vibrateOn,
                     spoken: '${S.vibrate}: ${_onOff(_s.vibrateOn)}. ${S.changeHint}',
                     icon: Icons.vibration_rounded,
-                    accent: AppTheme.guide,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_toggleVibrate()),
                   ),
                   RowButton(
                     title: S.framingGuide,
                     value: _onOff(_s.framingGuide),
+                    valueOn: _s.framingGuide,
                     spoken: '${S.framingGuide}: ${_onOff(_s.framingGuide)}. ${S.framingGuideSub}. ${S.changeHint}',
                     icon: Icons.center_focus_strong_rounded,
-                    accent: AppTheme.guide,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_toggleFramingGuide()),
                   ),
                   RowButton(
@@ -122,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: S.pickImageSub,
                     spoken: '${S.pickImage}. ${S.pickImageSub}. ${S.openHint}',
                     icon: Icons.photo_library_rounded,
-                    accent: AppTheme.ask,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_back(SettingsScreen.pickImage)),
                   ),
                   RowButton(
@@ -130,18 +134,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: S.advancedSub,
                     spoken: '${S.advanced}. ${S.advancedSub}. ${S.openHint}',
                     icon: Icons.admin_panel_settings_rounded,
-                    accent: AppTheme.lib,
+                    accent: AppTheme.setup,
                     onActivate: () => unawaited(_openAdvanced()),
                   ),
                 ];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ScreenHeader(title: S.settings, intro: S.settingsOpen, onIntro: () => _c.announce(S.settingsOpen)),
-                    const SizedBox(height: 4),
-                    // Sáu hàng chia đều chiều cao còn lại, không cần cuộn (cuộn khó khi không nhìn).
-                    for (final r in rows) Expanded(child: r),
-                    BackBar(onActivate: () => unawaited(_back())),
+                    ScreenHeader(
+                      color: AppTheme.setup,
+                      title: S.settings,
+                      intro: S.settingsOpen,
+                      onIntro: () => _c.announce(S.settingsOpen),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
+                            // Sáu hàng chia đều chiều cao còn lại, không cần cuộn (cuộn khó khi không nhìn).
+                            for (final r in rows) Expanded(child: r),
+                            BackBar(onActivate: () => unawaited(_back())),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 );
               },
@@ -221,117 +241,155 @@ class _AdvancedSettingsScreenState extends State<AdvancedSettingsScreen> {
       body: ExploreScope(
         feedback: widget.services,
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenHeader(title: S.advancedTitle, intro: S.advancedOpen, onIntro: () => _c.announce(S.advancedOpen)),
+                ScreenHeader(
+                  color: AppTheme.setup,
+                  title: S.advancedTitle,
+                  intro: S.advancedOpen,
+                  onIntro: () => _c.announce(S.advancedOpen),
+                ),
                 Expanded(
-                  child: ListenableBuilder(
-                    listenable: _s,
-                    builder: (context, _) => ListView(
-                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label(S.serverUrl),
-                        TextField(
-                          controller: _url,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          enabled: !_s.demoMode,
-                          style: const TextStyle(fontSize: 20),
-                          decoration: const InputDecoration(
-                            helperText: S.serverUrlHint,
-                            helperMaxLines: 3,
-                            helperStyle: TextStyle(fontSize: 15, color: AppTheme.mute),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: ListenableBuilder(
+                            listenable: _s,
+                            builder: (context, _) => ListView(
+                              padding: const EdgeInsets.fromLTRB(6, 8, 6, 16),
+                              children: [
+                                _label(S.serverUrl),
+                                TextField(
+                                  controller: _url,
+                                  keyboardType: TextInputType.url,
+                                  autocorrect: false,
+                                  enabled: !_s.demoMode,
+                                  style: const TextStyle(fontSize: 20),
+                                  decoration: const InputDecoration(
+                                    helperText: S.serverUrlHint,
+                                    helperMaxLines: 3,
+                                    helperStyle: TextStyle(fontSize: 15, color: AppTheme.mute),
+                                  ),
+                                  onSubmitted: (_) => _saveUrl(),
+                                ),
+                                const SizedBox(height: 10),
+                                _button(
+                                  _checking ? 'Đang kiểm tra…' : S.checkServer,
+                                  Icons.wifi_tethering_rounded,
+                                  _checking ? null : _check,
+                                ),
+                                const SizedBox(height: 24),
+                                _label('${S.speechRateFine}: ${(_rate * 100).round()}'),
+                                Semantics(
+                                  label: S.speechRateFine,
+                                  child: Slider(
+                                    value: _rate,
+                                    min: 0.3,
+                                    max: 1.0,
+                                    divisions: 14,
+                                    label: '${(_rate * 100).round()}',
+                                    onChanged: (v) => setState(() => _rate = v),
+                                    onChangeEnd: _rateChanged,
+                                  ),
+                                ),
+                                _button(S.tryVoice, Icons.volume_up_rounded, () => _c.announce(S.tryVoiceSentence)),
+                                const SizedBox(height: 24),
+                                _label(S.pageType),
+                                DropdownButtonFormField<String>(
+                                  initialValue: _s.pageType,
+                                  isExpanded: true,
+                                  itemHeight: AppTheme.minTouch,
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.font,
+                                    fontSize: 20,
+                                    color: AppTheme.paper,
+                                  ),
+                                  dropdownColor: AppTheme.surface,
+                                  items: [
+                                    for (final e in S.pageTypes.entries)
+                                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                                  ],
+                                  onChanged: (v) async {
+                                    if (v == null) return;
+                                    await _s.setPageType(v);
+                                    await _c.announce('${S.pageType}: ${S.pageTypes[v]}. ${S.saved}');
+                                  },
+                                ),
+                                const SizedBox(height: 20),
+                                MergeSemantics(
+                                  child: SwitchListTile(
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                    minTileHeight: AppTheme.minTouch,
+                                    title: const Text(
+                                      S.sttOnDevice,
+                                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                                    ),
+                                    subtitle: const Text(
+                                      S.sttOnDeviceHint,
+                                      style: TextStyle(fontSize: 15, color: AppTheme.mute),
+                                    ),
+                                    value: _s.sttOnDevice,
+                                    onChanged: (v) async {
+                                      await _s.setSttOnDevice(v);
+                                      await _c.announce('${S.sttOnDevice} ${v ? 'bật' : 'tắt'}.');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                MergeSemantics(
+                                  child: SwitchListTile(
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                    minTileHeight: AppTheme.minTouch,
+                                    title: const Text(
+                                      S.demoMode,
+                                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                                    ),
+                                    subtitle: const Text(
+                                      S.demoModeHint,
+                                      style: TextStyle(fontSize: 15, color: AppTheme.mute),
+                                    ),
+                                    value: _s.demoMode,
+                                    onChanged: (v) async {
+                                      await _s.setDemoMode(v);
+                                      await _c.announce('${S.demoMode} ${v ? 'bật' : 'tắt'}.');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                _button(
+                                  S.openTtsSettings,
+                                  Icons.record_voice_over_rounded,
+                                  widget.services.bridge.openTtsSettings,
+                                ),
+                                const SizedBox(height: 10),
+                                _button(
+                                  S.replayTutorial,
+                                  Icons.school_rounded,
+                                  () => _c.readText(S.tutorial, id: 'help'),
+                                ),
+                                const SizedBox(height: 20),
+                                const Text(
+                                  '${S.appName} ${S.appVersion}',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 16, color: AppTheme.mute),
+                                ),
+                              ],
+                            ),
                           ),
-                          onSubmitted: (_) => _saveUrl(),
                         ),
-                        const SizedBox(height: 10),
-                        _button(
-                          _checking ? 'Đang kiểm tra…' : S.checkServer,
-                          Icons.wifi_tethering_rounded,
-                          _checking ? null : _check,
-                        ),
-                        const SizedBox(height: 24),
-                        _label('${S.speechRateFine}: ${(_rate * 100).round()}'),
-                        Semantics(
-                          label: S.speechRateFine,
-                          child: Slider(
-                            value: _rate,
-                            min: 0.3,
-                            max: 1.0,
-                            divisions: 14,
-                            label: '${(_rate * 100).round()}',
-                            onChanged: (v) => setState(() => _rate = v),
-                            onChangeEnd: _rateChanged,
-                          ),
-                        ),
-                        _button(S.tryVoice, Icons.volume_up_rounded, () => _c.announce(S.tryVoiceSentence)),
-                        const SizedBox(height: 24),
-                        _label(S.pageType),
-                        DropdownButtonFormField<String>(
-                          initialValue: _s.pageType,
-                          isExpanded: true,
-                          itemHeight: AppTheme.minTouch,
-                          style: const TextStyle(fontFamily: AppTheme.font, fontSize: 20, color: AppTheme.paper),
-                          dropdownColor: AppTheme.surface,
-                          items: [
-                            for (final e in S.pageTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
-                          ],
-                          onChanged: (v) async {
-                            if (v == null) return;
-                            await _s.setPageType(v);
-                            await _c.announce('${S.pageType}: ${S.pageTypes[v]}. ${S.saved}');
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        MergeSemantics(
-                          child: SwitchListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                            minTileHeight: AppTheme.minTouch,
-                            title: const Text(S.sttOnDevice, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                            subtitle: const Text(S.sttOnDeviceHint, style: TextStyle(fontSize: 15, color: AppTheme.mute)),
-                            value: _s.sttOnDevice,
-                            onChanged: (v) async {
-                              await _s.setSttOnDevice(v);
-                              await _c.announce('${S.sttOnDevice} ${v ? 'bật' : 'tắt'}.');
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        MergeSemantics(
-                          child: SwitchListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                            minTileHeight: AppTheme.minTouch,
-                            title: const Text(S.demoMode, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-                            subtitle: const Text(S.demoModeHint, style: TextStyle(fontSize: 15, color: AppTheme.mute)),
-                            value: _s.demoMode,
-                            onChanged: (v) async {
-                              await _s.setDemoMode(v);
-                              await _c.announce('${S.demoMode} ${v ? 'bật' : 'tắt'}.');
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _button(
-                          S.openTtsSettings,
-                          Icons.record_voice_over_rounded,
-                          widget.services.bridge.openTtsSettings,
-                        ),
-                        const SizedBox(height: 10),
-                        _button(S.replayTutorial, Icons.school_rounded, () => _c.readText(S.tutorial, id: 'help')),
-                        const SizedBox(height: 20),
-                        const Text(
-                          '${S.appName} ${S.appVersion}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, color: AppTheme.mute),
-                        ),
+                        BackBar(onActivate: () => unawaited(_back())),
                       ],
                     ),
                   ),
                 ),
-                BackBar(onActivate: () => unawaited(_back())),
               ],
             ),
           ),
@@ -356,10 +414,7 @@ class _AdvancedSettingsScreenState extends State<AdvancedSettingsScreen> {
         backgroundColor: AppTheme.surfaceHigh,
         foregroundColor: AppTheme.paper,
         disabledBackgroundColor: AppTheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppTheme.line, width: 1.5),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
     ),
   );

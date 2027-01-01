@@ -343,6 +343,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                 label: S.settings,
                                 spoken: S.settingsSay,
                                 icon: Icons.tune_rounded,
+                                accent: AppTheme.setup,
                                 onActivate: _openSettings,
                               ),
                             ),
@@ -542,14 +543,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
 
-  Widget _card({required Widget child}) => Container(
-    decoration: BoxDecoration(
-      color: AppTheme.surface.withValues(alpha: 0.97),
-      borderRadius: BorderRadius.circular(28),
-      border: Border.all(color: AppTheme.line, width: 1.5),
+  /// Thẻ kết quả hoặc lỗi: đầu thẻ là khối màu (vàng, đỏ cam), thân thẻ nền tối.
+  Widget _card({required Color color, required Widget head, required Widget child}) => Container(
+    decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(28)),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          color: color,
+          constraints: const BoxConstraints(minHeight: 76),
+          padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+          child: head,
+        ),
+        Expanded(
+          child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: child),
+        ),
+      ],
     ),
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-    child: child,
   );
 
   Widget _resultCard() {
@@ -557,39 +568,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final kind = S.kindName(last.pageType);
     final reading = _c.readingId == ReaderController.pageId && _c.sentenceIndex >= 0;
     return _card(
+      color: AppTheme.guide,
+      head: Row(
+        children: [
+          _Thumb(bytes: _c.lastImage),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    S.resultTitle,
+                    style: TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w800, color: AppTheme.ink),
+                  ),
+                ),
+                if (kind != null)
+                  Text(
+                    kind,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.ink),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          VoiceEye(active: reading, size: 48),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _Thumb(bytes: _c.lastImage),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      S.resultTitle,
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.paper),
-                    ),
-                    if (kind != null) ...[const SizedBox(height: 4), Tag(text: kind)],
-                  ],
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: reading ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: const Icon(Icons.graphic_eq_rounded, size: 30, color: AppTheme.guide),
-              ),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: AppTheme.line),
-          ),
           Expanded(
             child: ReadingText(
               sentences: _c.pageSentences,
+              fontSize: 24,
               active: _c.readingId == ReaderController.pageId ? _c.sentenceIndex : -1,
             ),
           ),
@@ -606,23 +622,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Widget _errorCard() {
     return _card(
+      color: AppTheme.danger,
+      head: const Row(
+        children: [
+          Icon(Icons.error_rounded, size: 38, color: AppTheme.ink),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              S.stateError,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.ink),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
-            children: [
-              Icon(Icons.error_rounded, size: 34, color: AppTheme.danger),
-              SizedBox(width: 10),
-              Text(
-                S.stateError,
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.danger),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           Expanded(
             child: SingleChildScrollView(
-              child: Text(_c.errorText, style: const TextStyle(fontSize: 21, height: 1.45, color: AppTheme.paper)),
+              child: Text(_c.errorText, style: const TextStyle(fontSize: 23, height: 1.45, color: AppTheme.paper)),
             ),
           ),
           const SizedBox(height: 8),
@@ -651,7 +669,7 @@ class _Thumb extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surfaceHigh,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.guide, width: 2),
+        border: Border.all(color: AppTheme.ink, width: 2.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: b == null

@@ -18,6 +18,7 @@ import 'package:tnp_vision/services/speech.dart';
 import 'package:tnp_vision/services/speech_input.dart';
 import 'package:tnp_vision/strings.dart';
 import 'package:tnp_vision/ui/ask_screen.dart';
+import 'package:tnp_vision/ui/theme.dart';
 import 'package:tnp_vision/ui/widgets.dart';
 
 import 'fakes.dart';
@@ -125,6 +126,36 @@ void main() {
       expect(r.left < a.left && a.left < l.left, isTrue);
       expect(780 - r.bottom, lessThan(40));
       expect(tester.getRect(label(S.settings)).left, lessThan(tester.getRect(label(S.helpLabel)).left));
+    });
+  });
+
+  group('màu và chuyển động', () {
+    test('UI-22: chữ và nền mọi khối màu đạt tương phản 7:1', () {
+      double ratio(Color a, Color b) {
+        final x = a.computeLuminance(), y = b.computeLuminance();
+        return (x > y ? x + 0.05 : y + 0.05) / (x > y ? y + 0.05 : x + 0.05);
+      }
+
+      for (final c in [AppTheme.guide, AppTheme.ask, AppTheme.lib, AppTheme.setup, AppTheme.danger, AppTheme.paper]) {
+        expect(ratio(AppTheme.ink, c), greaterThan(7), reason: '$c');
+      }
+      for (final nen in [AppTheme.ink, AppTheme.surface, AppTheme.surfaceHigh]) {
+        expect(ratio(AppTheme.paper, nen), greaterThan(7));
+        expect(ratio(AppTheme.mute, nen), greaterThan(7));
+      }
+    });
+
+    testWidgets('máy tắt hiệu ứng chuyển động: con mắt đứng yên', (tester) async {
+      Widget mat({required bool tat}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: tat),
+        child: const Center(child: VoiceEye(active: true, size: 60)),
+      );
+      await tester.pumpWidget(mat(tat: true));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(mat(tat: false));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
     });
   });
 
@@ -322,11 +353,10 @@ void main() {
       expect(speaker.spoken, contains(S.sttPrompt), reason: 'mời nói trước khi mở micro');
       expect(api.lastQuestion, FakeSpeechInput.macDinh);
       expect(api.lastAskImageId, 'b9b1d4985e464bbb');
-      expect(
-        speaker.spoken.sublist(speaker.spoken.length - 2),
-        ['Trả lời.', S.askFollowUp],
-        reason: 'câu trả lời đầu: nhắc cách hỏi tiếp ngay tại màn hình này',
-      );
+      expect(speaker.spoken.sublist(speaker.spoken.length - 2), [
+        'Trả lời.',
+        S.askFollowUp,
+      ], reason: 'câu trả lời đầu: nhắc cách hỏi tiếp ngay tại màn hình này');
       expect(inReading(find.textContaining('Trả lời.', findRichText: true)), findsOneWidget);
       expect(find.text(FakeSpeechInput.macDinh), findsOneWidget, reason: 'câu hỏi hiện thành bong bóng');
 
@@ -609,7 +639,7 @@ void main() {
       final thay = <String>{};
       for (var i = 0; i < 9; i++) {
         for (var n = 1; n <= 9; n++) {
-          if (find.text('Sách $n').evaluate().isNotEmpty) thay.add('Sách $n');
+          if (label('Sách $n').evaluate().isNotEmpty) thay.add('Sách $n');
         }
         await doubleTap(tester, label(S.moreBooks));
         await tester.pumpAndSettle();

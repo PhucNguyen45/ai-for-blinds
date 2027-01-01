@@ -2,6 +2,7 @@
 // Chạy từ thư mục frontend:  flutter test tool/chup_anh_giao_dien.dart
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 // Hình camera là trang sách vẽ sẵn; phông và biểu tượng là phông thật của app.
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -151,7 +152,13 @@ void main() {
     await cho(3000);
     await chup('4-ket-qua');
     await bam(S.ask);
+    final nghe = Completer<SttResult>();
+    stt.gate = nghe;
     await bam(S.mic);
+    stt.partialCtl.add(S.askSuggestions[1]);
+    await chup('9-dang-nghe');
+    stt.gate = null;
+    nghe.complete(SttText(S.askSuggestions[1]));
     await cho(3600);
     await chup('5-hoi');
     await bam(S.back);
