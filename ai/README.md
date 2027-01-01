@@ -10,7 +10,7 @@ vlm/                   gọi VLM: providers (OpenRouter/Google/LM Studio), clien
                        b1 (hai bước), ask (hỏi đáp), common (phần dùng chung)
 speech/                chuẩn hóa văn bản cho TTS (số, đơn vị ra chữ); chưa có engine STT/TTS
 contract/              mô hình Pydantic, JSON Schema, ví dụ của DescriptionResult và AnswerResult
-prompts/               prompt có phiên bản; đang dùng: phan_loai_v1 (nhận loại ảnh), b0g_v1 (học liệu), b0s_v1 (đồ vật, người, cảnh), ask_v3, ask_calc_v2
+prompts/               prompt có phiên bản; đang dùng: phan_loai_v2 (nhận loại ảnh), b0g_v1 (học liệu), b0s_v1 (đồ vật, người, cảnh), ask_v3, ask_calc_v2
 evaluation/            benchmark, chạy thực nghiệm, báo cáo (xem mục Đánh giá bên dưới)
 finetune/              bộ sinh tập huấn luyện tổng hợp (dữ liệu chỉ ở máy tác giả)
 external_data/         khảo sát, tải, kiểm tra trùng, phân mục và phân vai train/val/test các bộ dữ liệu Hugging Face (dữ liệu ở data/external/, không có trong repo)

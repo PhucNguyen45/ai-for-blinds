@@ -151,7 +151,7 @@ async def _describe_with_ai(image_id: str, sha: str, jpeg: bytes, page_type: str
     storage.save_image(image_id, jpeg, "")
     try:
         fields = await run_in_threadpool(ai_bridge.describe, storage.describe_image_path(image_id), image_id,
-                                         page_type)
+                                         page_type, storage.image_path(image_id))
     except ai_bridge.AiFailure as exc:
         storage.log_request(endpoint="describe", image_id=image_id, page_type=page_type,
                             model=settings.model_name, prompt_version="ai", latency_ms=_ms(t0),

@@ -69,8 +69,8 @@ def test_good_capture_reaches_vlm_and_gate_can_be_disabled(tmp_path):
 
 
 @pytest.mark.parametrize("tra_loi,prompt", [
-    ("B", "b0s_v1"), ("B.", "b0s_v1"), ("**B**", "b0s_v1"),
-    ("A", "b0g_v1"), ("Bảng số liệu", "b0g_v1"), ("không rõ", "b0g_v1"),  # không chắc thì như học liệu
+    ("3", "b0s_v1"), ("6.", "b0s_v1"), ("**7**", "b0s_v1"),
+    ("1", "b0g_v1"), ("2. Biểu đồ", "b0g_v1"), ("không rõ", "b0g_v1"), ("45", "b0g_v1"),  # không chắc thì như học liệu
 ])
 def test_image_kind_picks_prompt(tmp_path, tra_loi, prompt):
     seen = []
@@ -83,6 +83,22 @@ def test_image_kind_picks_prompt(tmp_path, tra_loi, prompt):
     r = describe_page(page(tmp_path), post=post, env=ENV)
     assert len(seen) == 2 and seen[0]["max_tokens"] < 20
     assert r.status == "ok" and r.meta.prompt_id == prompt
+
+
+@pytest.mark.parametrize("loai,ten", [("1", "nho.png"), ("6", "to.png")])
+def test_everyday_photo_uses_full_image_and_study_page_uses_small(tmp_path, loai, ten):
+    from vlm.client import file_to_data_url
+    nho, to = page(tmp_path, "nho.png"), tmp_path / "to.png"
+    Image.open(nho).resize((1200, 800)).save(to)
+    seen = []
+
+    def post(payload, api_key, base_url, timeout=None):
+        seen.append(payload)
+        text = loai if len(seen) == 1 else "Một góc phố."
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
+
+    describe_page(nho, full_image=to, post=post, env=ENV)
+    assert seen[1]["messages"][0]["content"][1]["image_url"]["url"] == file_to_data_url(tmp_path / ten)
 
 
 def test_classifier_failure_falls_back_to_study_prompt(tmp_path):

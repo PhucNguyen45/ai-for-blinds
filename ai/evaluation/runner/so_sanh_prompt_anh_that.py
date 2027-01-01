@@ -4,9 +4,10 @@
 Chạy từ thư mục ai/ (cấu hình mô hình đọc từ ai/.env hoặc biến môi trường, như khi chạy thật):
 
     python -m evaluation.runner.so_sanh_prompt_anh_that --anh <thư mục ảnh> --ra <thư mục kết quả> \
-        --mo-ta b0g_v1@768 tu_dong@1600 --hoi ask_v2 ask_v3 --cau-hoi cau_hoi.json
+        --mo-ta b0g_v1@768 tu_dong@768 --hoi ask_v2 ask_v3 --cau-hoi cau_hoi.json
 
-Nhánh `tu_dong@<cạnh>` chạy đúng đường ống thật: cổng chất lượng ảnh, nhận loại ảnh rồi chọn prompt.
+Nhánh `tu_dong@<cạnh>` chạy đúng đường ống thật: cổng chất lượng ảnh, nhận loại ảnh rồi chọn prompt
+(học liệu dùng ảnh <cạnh>, ảnh đời thường dùng ảnh 1600).
 
 Thêm `--benchmark` thay cho `--anh` để chạy 22 ảnh dev tổng hợp (data/benchmark, sinh bằng generate_benchmark_v02.py)
 và chấm tự động số mệnh đề bắt buộc mà lời mô tả có nêu. `--lap N` lặp mỗi lượt N lần để thấy dao động.
@@ -68,7 +69,7 @@ def chay(p: Path, nhanh: str, q: str | None, lan: int, tam: Path) -> dict:
         tep = chuan_bi(p, int(canh), tam)
         cong = check_image(tep)
         bat_dau = time.perf_counter()
-        r = describe_page(tep) if prompt == "tu_dong" else describe_image(tep, prompt_id=prompt)
+        r = describe_page(tep, full_image=chuan_bi(p, CANH_BACKEND, tam)) if prompt == "tu_dong" else describe_image(tep, prompt_id=prompt)
         chu, them = r.interpretation_vi or r.summary_vi, {"tom_tat": r.summary_vi, "cong_anh": list(cong.issues),
                                                       "prompt": r.meta.prompt_id if r.meta else None}
     else:

@@ -1,7 +1,7 @@
 """Nhận loại ảnh trước khi mô tả: học liệu (trang sách, biểu đồ, bảng...) hay ảnh đời thường (đồ vật, người, cảnh).
 
 Một prompt chung cho cả hai loại đã thử (b0g_v2, b0g_v3, 01/01/2027) và không dùng: mô hình nhỏ tả cảnh tốt hơn nhưng
-làm mất chữ của trang sách. Tách một lượt hỏi ngắn (trả lời một chữ cái, ảnh thu nhỏ) rồi chọn prompt riêng.
+làm mất chữ của trang sách. Tách một lượt hỏi ngắn (trả lời một chữ số, khoảng 0,6 giây) rồi chọn prompt riêng.
 Không nhận được câu trả lời rõ ràng thì coi là học liệu, tức là chạy như trước khi có bước này.
 """
 
@@ -20,9 +20,10 @@ from vlm.client import build_messages_payload, post_chat_completion
 from vlm.common import AI_ROOT, PostFn, StageFailure, chat_once, load_prompt
 from vlm.providers import ConfigError, resolve_provider
 
-PROMPT_ID = "phan_loai_v1"
+PROMPT_ID = "phan_loai_v2"  # hỏi bảy loại cụ thể; bản đầu hỏi hai loại A/B
+_STUDY_CHOICES = "12"
 STUDY, EVERYDAY = "hoc_lieu", "doi_thuong"
-MAX_SIDE = 512  # đủ để biết là trang sách hay cảnh vật, không cần đọc được chữ
+MAX_SIDE = 1024  # đo 01/01/2027 với prompt A/B: 512 đúng 54/69 ảnh, 1024 đúng 62/69, thời gian như nhau
 
 
 def classify_image(image_path: str | Path, *, model: str | None = None, provider: str | None = None,
@@ -44,5 +45,5 @@ def classify_image(image_path: str | Path, *, model: str | None = None, provider
         text, *_ = chat_once(payload, prov.api_key, prov.base_url, timeout or prov.timeout, post, prov.name)
     except (OSError, ValueError, ConfigError, StageFailure):
         return STUDY
-    answer = re.match(r"\W*([AB])\b", text)
-    return EVERYDAY if answer and answer.group(1) == "B" else STUDY
+    answer = re.match(r"\W*([1-7])(?!\d)", text)
+    return EVERYDAY if answer and answer.group(1) not in _STUDY_CHOICES else STUDY

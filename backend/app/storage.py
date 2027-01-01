@@ -106,9 +106,13 @@ def load_image(image_id: str) -> Optional[Tuple[bytes, str]]:
     return jpg.read_bytes(), description
 
 
+# Tăng khi đổi cách mô tả của module AI, để ảnh đã gửi trước đó không nhận lại lời mô tả cũ.
+CACHE_REVISION = 2
+
+
 def _cache_path(sha: str, page_type: str) -> Path:
     key = hashlib.sha256(
-        f"{sha}|{page_type}|{settings.model_name}|{settings.prompt_version}".encode()
+        f"{sha}|{page_type}|{settings.model_name}|{settings.prompt_version}|{CACHE_REVISION}".encode()
     ).hexdigest()
     return _dir("cache") / f"{key}.json"
 

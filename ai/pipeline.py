@@ -21,9 +21,13 @@ EVERYDAY_PROMPT = "b0s_v1"  # đồ vật, người, màn hình, đường phố
 
 
 def describe_page(image_path: str | Path, *, gate: bool = True, thresholds: Thresholds = Thresholds(),
-                  prompt_id: str | None = None, image_id: str | None = None, **kwargs) -> DescriptionResult:
-    """Mô tả ảnh đã chụp. `prompt_id` bỏ trống: tự nhận loại ảnh rồi chọn prompt. `kwargs` chuyển nguyên cho
-    `describe_image` (model, provider, timeout, ...)."""
+                  prompt_id: str | None = None, image_id: str | None = None,
+                  full_image: str | Path | None = None, **kwargs) -> DescriptionResult:
+    """Mô tả ảnh đã chụp. `prompt_id` bỏ trống: tự nhận loại ảnh rồi chọn prompt.
+
+    `full_image`: bản ảnh đầy đủ khi `image_path` là bản thu nhỏ. Ảnh đời thường dùng bản này (chữ trên biển, bao bì
+    nhỏ, lời tả ngắn nên không chậm hơn); học liệu dùng `image_path` (ảnh to làm lời mô tả dài tới mức bị cắt).
+    `kwargs` chuyển nguyên cho `describe_image` (model, provider, timeout, ...)."""
     path = Path(image_path).expanduser()
     if gate and path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES:
         try:
@@ -39,7 +43,9 @@ def describe_page(image_path: str | Path, *, gate: bool = True, thresholds: Thre
         prompt_id = DEFAULT_PROMPT
         if path.is_file():
             shared = {k: kwargs[k] for k in ("model", "provider", "timeout", "post", "env") if k in kwargs}
-            prompt_id = EVERYDAY_PROMPT if classify_image(path, **shared) == EVERYDAY else DEFAULT_PROMPT
+            full = Path(full_image).expanduser() if full_image else path
+            if classify_image(full, **shared) == EVERYDAY:
+                path, prompt_id = full, EVERYDAY_PROMPT
     return describe_image(path, prompt_id=prompt_id, image_id=image_id, **kwargs)
 
 

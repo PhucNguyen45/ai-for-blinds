@@ -80,9 +80,9 @@ def _failure(error: Any) -> AiFailure:
     return AiFailure(status, api_code, message, detail=f"{code}: {getattr(error, 'message', '')}"[:300])
 
 
-def describe(image_path: Path, image_id: str, page_type: str) -> Dict[str, Any]:
+def describe(image_path: Path, image_id: str, page_type: str, full_image: Path | None = None) -> Dict[str, Any]:
     """Gọi describe_page() rồi trả các trường cho DescribeResult (trừ image_id, latency_ms, cached)."""
-    res = _pipeline().describe_page(image_path, image_id=image_id)
+    res = _pipeline().describe_page(image_path, image_id=image_id, full_image=full_image)
     if res.status == "error":
         raise _failure(res.error)
     meta = res.meta

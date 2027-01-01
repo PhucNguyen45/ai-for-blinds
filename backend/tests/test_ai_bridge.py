@@ -275,6 +275,8 @@ def test_describe_uses_small_image_ask_keeps_full(client, fake, monkeypatch):
     image_id = describe(client).json()["data"]["image_id"]
     with Image.open(fake.describe_calls[0][0]) as im:
         assert max(im.size) == 512
+    with Image.open(fake.describe_calls[0][1]["full_image"]) as im:  # ảnh đồ vật, cảnh vật dùng bản này
+        assert im.size == (800, 1100)
     r = client.post("/v1/ask", json={"image_id": image_id, "question": "Cột nào cao nhất?", "history": []})
     assert r.status_code == 200, r.text
     assert sizes == [(800, 1100)]

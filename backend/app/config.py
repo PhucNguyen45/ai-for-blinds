@@ -38,7 +38,8 @@ class Settings:
         self.image_max_side = int(os.getenv("IMAGE_MAX_SIDE", "1600"))
         # Mô tả chung không cần ảnh to (góp ý thầy 01/12): gửi bản thu nhỏ để nhanh hơn. Hỏi đáp (đọc chữ, số)
         # vẫn dùng ảnh IMAGE_MAX_SIDE. Đo 01/12 (danh_gia/resize): 768 giữ chất lượng, 512 trở xuống bắt đầu đoán sai.
-        # Bằng hoặc lớn hơn IMAGE_MAX_SIDE = không thu nhỏ.
+        # Bằng hoặc lớn hơn IMAGE_MAX_SIDE = không thu nhỏ. Từ 01/01/2027 chỉ áp dụng cho học liệu; ảnh đồ vật, cảnh vật
+        # dùng ảnh đầy đủ (xem ai/pipeline.py).
         self.describe_max_side = int(os.getenv("DESCRIBE_MAX_SIDE", "768"))
         self.max_audio_mb = float(os.getenv("MAX_AUDIO_MB", "10"))
 
