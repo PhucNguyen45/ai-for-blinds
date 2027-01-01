@@ -49,6 +49,15 @@ def test_context_order_matches_training_format(img):
     assert "Biểu đồ cột." in msgs[1]["content"][0]["text"]
 
 
+def test_ask_v3_noi_anh_khong_noi_trang(img):
+    """ask_v3: lời dẫn nói "ảnh" (người dùng chụp cả đồ vật, người, cảnh vật); ask_v2 giữ câu khớp dữ liệu huấn luyện."""
+    seen = []
+    ask_plain(img, "Đây là gì?", post=reply("Cái cốc.", seen=seen), env=ENV, prompt_id="ask_v3")
+    msgs = seen[0]["messages"]
+    assert msgs[1]["content"][0]["text"] == "Đây là ảnh học sinh vừa chụp."
+    assert "trang" not in msgs[2]["content"]
+
+
 def test_history_is_trimmed(img):
     seen = []
     hist = [(f"q{i}", f"a{i}") for i in range(20)]

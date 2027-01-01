@@ -47,6 +47,10 @@ def needs_calc(question: str) -> bool:
 
 
 ACK = "Mình đã xem trang này. Bạn muốn hỏi gì?"  # lượt đáp mở đầu, giống dữ liệu huấn luyện
+# Lời dẫn và lượt đáp mở đầu đi kèm từng prompt. ask_v3 nói "ảnh" vì người dùng chụp cả đồ vật, người, cảnh vật;
+# ask_v1/ask_v2 giữ nguyên câu cũ để khớp dữ liệu huấn luyện và các lần đo trước.
+_OPENING = {"ask_v3": ("Đây là ảnh học sinh vừa chụp.", "Mình đã xem ảnh này. Bạn muốn hỏi gì?")}
+_OPENING_OLD = ("Đây là trang học sinh vừa chụp.", ACK)
 
 
 def _error(code, message, retryable, *, image_id=None, meta=None, http_status=None) -> AnswerResult:
@@ -56,13 +60,13 @@ def _error(code, message, retryable, *, image_id=None, meta=None, http_status=No
 
 
 def build_messages(system: str, image_path, description: str, history: Sequence[tuple[str, str]],
-                   question: str) -> list[dict]:
-    intro = "Đây là trang học sinh vừa chụp."
+                   question: str, prompt_id: str = PROMPT_ID) -> list[dict]:
+    intro, ack = _OPENING.get(prompt_id, _OPENING_OLD)
     if description.strip():
         intro += " Bạn đã mô tả cho học sinh như sau:\n" + description.strip()
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": build_user_content(intro, str(image_path))},
-                {"role": "assistant", "content": ACK}]
+                {"role": "assistant", "content": ack}]
     for q, a in list(history)[-MAX_HISTORY_TURNS:]:
         messages += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
     messages.append({"role": "user", "content": question})
@@ -84,6 +88,7 @@ def ask_about_image(
     post: PostFn = post_chat_completion,
     env: dict | None = None,
     calc: bool = True,
+    prompt_id: str | None = None,
 ) -> AnswerResult:
     """Trả lời một câu hỏi về ảnh. `history` là danh sách (câu hỏi, câu trả lời) của các lượt trước.
 
@@ -91,6 +96,7 @@ def ask_about_image(
     không trả JSON hợp lệ thì quay lại cách trả lời trực tiếp bằng prompt `ask_v2`."""
     question = unicodedata.normalize("NFC", (question or "").strip())
     calc = calc and needs_calc(question)
+    prompt_id = prompt_id or PROMPT_ID
     if not question:
         return _error("invalid_input", "Câu hỏi đang trống.", False, image_id=image_id)
     if len(question) > MAX_QUESTION_CHARS:
@@ -104,18 +110,18 @@ def ask_about_image(
 
     config = env if env is not None else {**dotenv_values(AI_ROOT / ".env"), **os.environ}
     try:
-        system = load_prompt(CALC_PROMPT_ID if calc else PROMPT_ID)
-        plain_system = load_prompt(PROMPT_ID)
+        system = load_prompt(CALC_PROMPT_ID if calc else prompt_id)
+        plain_system = load_prompt(prompt_id)
         prov = resolve_provider(config, provider, model)
     except (ValueError, ConfigError) as exc:
         return _error("config_error", str(exc), False, image_id=image_id)
-    meta = Meta(model=prov.model, provider=prov.name, prompt_id=CALC_PROMPT_ID if calc else PROMPT_ID,
+    meta = Meta(model=prov.model, provider=prov.name, prompt_id=CALC_PROMPT_ID if calc else prompt_id,
                 prompt_sha256=hashlib.sha256(system.encode("utf-8")).hexdigest(),
                 temperature=temperature, max_tokens=max_tokens, created_at_utc=datetime.now(timezone.utc))
 
     def call(sys_prompt):
         payload = build_messages_payload(
-            prov.model, build_messages(sys_prompt, path, description, history, question), temperature, max_tokens,
+            prov.model, build_messages(sys_prompt, path, description, history, question, prompt_id), temperature, max_tokens,
             prov.name, prov.reasoning_effort)
         return chat_vi(payload, prov.api_key, prov.base_url, timeout or prov.timeout, post, prov.name)
 
@@ -127,7 +133,7 @@ def ask_about_image(
                 text, finish, usage2, latency2, _ = call(plain_system)
                 usage = {k: (usage.get(k) or 0) + (usage2.get(k) or 0) for k in ("prompt_tokens", "completion_tokens")}
                 latency += latency2
-                meta.prompt_id = f"{CALC_PROMPT_ID}+{PROMPT_ID}"
+                meta.prompt_id = f"{CALC_PROMPT_ID}+{prompt_id}"
             else:
                 text = answer
     except StageFailure as exc:
