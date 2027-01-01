@@ -74,6 +74,12 @@ void main() {
       expect(classifyFrame(m, tiltDegrees: 10), FramingState.ready);
     });
 
+    test('cầm máy dựng lên để chụp đồ vật, cảnh vật: không nhắc đặt song song mặt bàn', () {
+      for (final goc in const [50.0, 75.0, 90.0, 110.0]) {
+        expect(classifyFrame(page().measure(), tiltDegrees: goc), FramingState.ready, reason: '$goc độ');
+      }
+    });
+
     test('gia tốc dao động mạnh: đang rung; cầm yên: không', () {
       final t = MotionTracker();
       for (var i = 0; i < 8; i++) {

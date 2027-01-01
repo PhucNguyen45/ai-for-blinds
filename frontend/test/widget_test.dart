@@ -635,12 +635,21 @@ void main() {
       expect(capture.pictures, 0, reason: 'không tự chụp');
     });
 
-    testWidgets('máy cầm dựng đứng: nhắc đặt song song mặt bàn', (tester) async {
+    testWidgets('máy nghiêng lưng chừng: nhắc đặt song song mặt bàn', (tester) async {
+      await pumpApp(tester, streams: true);
+      motion.leaning();
+      await tester.pump();
+      await frames(tester, pageFrame);
+      expect(speaker.spoken.last, S.framingTilted);
+    });
+
+    testWidgets('máy cầm dựng đứng để chụp cảnh: không nhắc mặt bàn, báo sẵn sàng', (tester) async {
       await pumpApp(tester, streams: true);
       motion.upright();
       await tester.pump();
       await frames(tester, pageFrame);
-      expect(speaker.spoken.last, S.framingTilted);
+      expect(speaker.spoken, isNot(contains(S.framingTilted)));
+      expect(find.text(S.stateReady), findsOneWidget);
     });
 
     testWidgets('chụp khi chưa sẵn sàng vẫn chụp; xem kết quả thì ngừng ngắm, về camera thì ngắm lại', (tester) async {

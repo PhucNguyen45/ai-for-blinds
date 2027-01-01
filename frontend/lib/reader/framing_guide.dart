@@ -26,6 +26,10 @@ class FramingThresholds {
   /// Nghiêng quá góc này (độ, so với nằm song song mặt bàn) thì nhắc.
   static const maxTiltDegrees = 15.0;
 
+  /// Từ góc này trở lên là người dùng đang cầm máy dựng lên để chụp đồ vật, cảnh vật trước mặt,
+  /// không phải chụp trang sách trên bàn: không nhắc đặt máy song song. Ước lượng, chưa đo trên người dùng.
+  static const uprightDegrees = 50.0;
+
   /// Độ lớn gia tốc dao động quá mức này (m/s², trong cửa sổ gần nhất) là máy đang rung.
   static const shakeRange = 2.0;
 
@@ -168,7 +172,11 @@ class MotionTracker {
 /// (tối thì độ nét cũng thấp, nên báo tối trước; nghiêng thì sửa trước rồi mới giữ yên).
 FramingState classifyFrame(FrameMetrics m, {double? tiltDegrees, bool shaking = false}) {
   if (m.brightness < FramingThresholds.darkBrightness) return FramingState.dark;
-  if (tiltDegrees != null && tiltDegrees > FramingThresholds.maxTiltDegrees) return FramingState.tilted;
+  if (tiltDegrees != null &&
+      tiltDegrees > FramingThresholds.maxTiltDegrees &&
+      tiltDegrees < FramingThresholds.uprightDegrees) {
+    return FramingState.tilted;
+  }
   if (shaking || m.sharpness < FramingThresholds.blurSharpness) return FramingState.blurry;
   return FramingState.ready;
 }

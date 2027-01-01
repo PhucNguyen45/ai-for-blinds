@@ -520,9 +520,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Widget _stageTarget(_Stage stage) {
     final (label, spoken, hint) = switch (stage) {
-      _Stage.camera => (S.captureLabel, S.captureSay, 'Chụp trang sách. Có thể bấm nút âm lượng.'),
+      _Stage.camera => (S.captureLabel, S.captureSay, 'Chụp ảnh. Có thể bấm nút âm lượng.'),
       _Stage.busy => (S.captureLabel, S.busySay, null),
-      _Stage.result => (S.resultLabel, S.resultSay, 'Quay lại camera để chụp trang mới.'),
+      _Stage.result => (S.resultLabel, S.resultSay, 'Quay lại camera để chụp ảnh mới.'),
       _Stage.error => (S.stateError, S.errorSay, 'Quay lại camera.'),
     };
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -626,7 +626,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Widget _resultCard() {
     final last = _c.last!;
-    final kind = S.kindName(last.pageType);
+    final kind = S.capturedKindName(last.pageType);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(

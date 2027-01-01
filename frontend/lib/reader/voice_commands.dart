@@ -16,7 +16,14 @@ VoiceCommand parseVoiceCommand(String text) {
     'đọc nhanh lên' || 'nói nhanh lên' || 'nhanh lên' || 'đọc nhanh hơn' || 'nhanh hơn' => VoiceCommand.faster,
     'trợ giúp' || 'hướng dẫn' || 'giúp mình' => VoiceCommand.help,
     'dừng' || 'dừng lại' || 'thôi' || 'im lặng' => VoiceCommand.stop,
-    'quay lại' || 'thoát' || 'thoát ra' || 'về màn hình chụp' || 'chụp trang mới' => VoiceCommand.back,
+    'quay lại' ||
+    'thoát' ||
+    'thoát ra' ||
+    'về màn hình chụp' ||
+    'chụp trang mới' ||
+    'chụp ảnh mới' ||
+    'chụp ảnh khác' ||
+    'chụp lại' => VoiceCommand.back,
     _ => VoiceCommand.none,
   };
 }

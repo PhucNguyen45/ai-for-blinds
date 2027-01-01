@@ -326,6 +326,9 @@ class FakeMotion implements MotionSensor {
   /// Máy cầm dựng đứng.
   void upright() => ctl.add(const AccelSample(0, 9.81, 0));
 
+  /// Máy nghiêng lưng chừng, khoảng 30 độ so với mặt bàn.
+  void leaning() => ctl.add(const AccelSample(0, 4.9, 8.5));
+
   @override
   Stream<AccelSample> get accelerometer => ctl.stream;
 }

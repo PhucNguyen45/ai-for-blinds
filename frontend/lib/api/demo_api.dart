@@ -14,10 +14,10 @@ class DemoApi implements TnpVisionApi {
 
   /// Trả lời mẫu cho ba câu hỏi gợi ý, khớp với trang mẫu [S.demoDescription].
   static final _answers = {
-    S.askSuggestions[0]: 'Trang mẫu nói về cây xanh. Cây có ba bộ phận chính là rễ, thân và lá.',
+    S.askSuggestions[0]: 'Ảnh mẫu là một trang sách nói về cây xanh, có hình vẽ cái cây với rễ, thân và lá.',
     S.askSuggestions[1]:
-        'Hình vẽ có ba phần. Dưới cùng là rễ cây, nằm trong đất. '
-        'Ở giữa là thân cây. Trên cùng là các chiếc lá.',
+        'Có một đoạn chữ ngắn về cây xanh. '
+        'Trong hình vẽ có ba chữ chú thích là rễ, thân và lá.',
     S.askSuggestions[2]:
         'Cây giống như một ngôi nhà ba tầng. Tầng dưới là rễ, hút nước từ đất. '
         'Tầng giữa là thân, đưa nước lên. Tầng trên là lá, đón ánh nắng để cây lớn lên.',

@@ -3,26 +3,29 @@
 /// Người dùng không nhìn màn hình, nên câu nói quan trọng hơn chữ hiển thị.
 /// Quy tắc viết: câu ngắn, luôn nói việc người dùng làm được tiếp theo.
 /// Vị trí nút ("góc trên bên trái") chỉ dùng trong lời hướng dẫn, vì vị trí các nút không bao giờ đổi.
+/// Thứ vừa chụp luôn gọi là "ảnh": người dùng chụp cả đồ vật, cảnh vật, không chỉ trang sách.
+/// Chữ "trang" chỉ dùng cho sách trong Thư viện.
 class S {
   S._();
 
   static const appName = 'TNP Vision';
 
   /// Trùng `version` trong pubspec.yaml (có test giữ hai chỗ khớp nhau).
-  static const appVersion = '1.2.0';
+  static const appVersion = '1.2.1';
 
   // Khởi động và hướng dẫn
-  static const greeting =
-      'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
+  static const greeting = 'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp.';
   static const tutorial =
-      'Chào bạn, đây là TNP Vision, trợ lý đọc sách giáo khoa. '
+      'Chào bạn, đây là TNP Vision, trợ lý đọc sách và mô tả hình ảnh. '
+      'Bạn chụp trang sách, đồ vật hay cảnh trước mặt, app sẽ nói cho bạn nghe. '
       'Chạm một lần vào bất kỳ đâu để nghe tên nút. Chạm hai lần để dùng nút đó. '
       'Giữa màn hình là vùng chụp. Bấm nút âm lượng để chụp nhanh. '
       'Mép dưới có ba nút: Đọc lại, Hỏi, và Thư viện. '
       'Góc trên bên trái là Cài đặt, góc trên bên phải là Trợ giúp.';
   static const help =
-      'Hướng dẫn. Giữa màn hình là vùng chụp: đưa máy lên trên trang sách, cách khoảng ba mươi phân, '
-      'rồi bấm nút âm lượng hoặc chạm hai lần vào giữa màn hình. '
+      'Hướng dẫn. Giữa màn hình là vùng chụp: bấm nút âm lượng hoặc chạm hai lần vào giữa màn hình để chụp. '
+      'Chụp sách thì để máy nằm ngang phía trên trang, cách khoảng ba mươi phân. '
+      'Chụp đồ vật hay cảnh thì cầm máy dựng đứng, hướng về phía trước. '
       'Mép dưới có ba nút. Bên trái là Đọc lại, ở giữa là Hỏi, bên phải là Thư viện. '
       'Góc trên bên trái là Cài đặt, góc trên bên phải là Trợ giúp. '
       'Trong màn hình Hỏi, bấm nút âm lượng rồi nói câu hỏi, hoặc nói: đọc lại, đọc chậm lại, quay lại. '
@@ -37,12 +40,12 @@ class S {
       'Chuyển văn bản thành giọng nói, tải dữ liệu giọng tiếng Việt.';
 
   // Chụp và đọc
-  static const working = 'Đang đọc trang, xin chờ.';
-  static const stillWorking = 'Vẫn đang đọc trang này, xin chờ thêm.';
+  static const working = 'Đang xem ảnh, xin chờ.';
+  static const stillWorking = 'Vẫn đang xem ảnh này, xin chờ thêm.';
   static const unreadableHint = 'Có chỗ mình không đọc được. Bạn có thể chụp lại, giữ máy thẳng và đủ sáng.';
-  static const retakeHint = 'Bạn thử chụp lại, giữ máy thẳng, cách trang sách khoảng ba mươi phân và đủ sáng.';
+  static const retakeHint = 'Bạn thử chụp lại, giữ yên máy, lùi ra một chút và đủ sáng.';
   static const truncatedHint = 'Phần mô tả bị ngắt giữa chừng. Bạn có thể bấm Hỏi để hỏi thêm về phần còn lại.';
-  static const nothingToRepeat = 'Chưa có trang nào. Hãy chụp một trang sách trước.';
+  static const nothingToRepeat = 'Chưa có ảnh nào. Bạn chụp một ảnh trước nhé.';
   static const cameraNotReady = 'Camera chưa sẵn sàng. Bạn thử lại sau giây lát.';
   static const cameraOpening = 'Đang mở camera…';
   static const cameraDenied =
@@ -52,13 +55,13 @@ class S {
   static const cameraReady = 'Camera sẵn sàng. Chạm hai lần hoặc bấm nút âm lượng để chụp.';
   static const askHint = 'Muốn hỏi chi tiết, chạm hai lần nút Hỏi ở giữa mép dưới.';
 
-  /// Nói sau phần tóm tắt (thay cho [askHint] khi trang có tóm tắt): một câu gợi ý gộp.
+  /// Nói sau phần tóm tắt (thay cho [askHint] khi ảnh có tóm tắt): một câu gợi ý gộp.
   static const detailHint = 'Muốn nghe chi tiết, chạm hai lần nút Nghe chi tiết. Muốn hỏi, chạm hai lần nút Hỏi.';
 
   // Hướng dẫn căn chỉnh khi ngắm (sẵn sàng thì chỉ phát âm báo và rung nhẹ, không nói)
   static const framingDark = 'Tối quá, bạn bật thêm đèn.';
   static const framingBlurry = 'Giữ yên máy.';
-  static const framingTilted = 'Đặt máy song song với mặt bàn.';
+  static const framingTilted = 'Chụp sách thì đặt máy song song với mặt bàn.';
 
   // Lỗi mạng (khi máy chủ không trả về được câu thông báo của nó)
   static const errTimeout = 'Máy chủ trả lời quá lâu. Bạn thử chụp lại nhé.';
@@ -68,20 +71,20 @@ class S {
 
   // Màn hình chính: nhãn (TalkBack đọc, app cũng đọc khi chạm một lần)
   static const captureLabel = 'Vùng chụp';
-  static const captureSay = 'Vùng chụp. Chạm hai lần để chụp trang sách. Có thể bấm nút âm lượng.';
+  static const captureSay = 'Vùng chụp. Chạm hai lần để chụp. Có thể bấm nút âm lượng.';
   static const resultLabel = 'Kết quả';
-  static const resultSay = 'Kết quả trang vừa chụp. Chạm hai lần để chụp trang mới.';
+  static const resultSay = 'Kết quả ảnh vừa chụp. Chạm hai lần để chụp ảnh mới.';
   static const errorSay = 'Có lỗi. Chạm hai lần để quay lại camera.';
-  static const busySay = 'Đang đọc trang, xin chờ.';
-  static const newPageHint = 'Chạm hai lần: chụp trang mới';
+  static const busySay = working;
+  static const newPageHint = 'Chạm hai lần: chụp ảnh mới';
   static const retryHint = 'Chạm hai lần: quay lại camera';
-  static const resultTitle = 'Trang vừa chụp';
+  static const resultTitle = 'Ảnh vừa chụp';
   static const repeat = 'Đọc lại';
-  static const repeatSay = 'Đọc lại. Chạm hai lần để nghe lại mô tả trang.';
+  static const repeatSay = 'Đọc lại. Chạm hai lần để nghe lại lời mô tả.';
   static const detail = 'Nghe chi tiết';
-  static const detailSay = 'Nghe chi tiết. Chạm hai lần để nghe mô tả đầy đủ của trang.';
+  static const detailSay = 'Nghe chi tiết. Chạm hai lần để nghe mô tả đầy đủ.';
   static const ask = 'Hỏi';
-  static const askSay = 'Hỏi. Chạm hai lần để hỏi thêm về trang vừa chụp.';
+  static const askSay = 'Hỏi. Chạm hai lần để hỏi thêm về ảnh vừa chụp.';
   static const library = 'Thư viện';
   static const librarySay = 'Thư viện. Chạm hai lần để nghe sách đã số hóa.';
   static const settings = 'Cài đặt';
@@ -92,7 +95,7 @@ class S {
   static const backSay = 'Quay lại. Chạm hai lần để về màn hình trước.';
   static const homeSay = 'Màn hình chụp.';
   static const captionIdle = 'Chạm một lần để nghe, chạm hai lần để dùng';
-  static const stateSending = 'Đang đọc trang…';
+  static const stateSending = 'Đang xem ảnh…';
   static const stateSpeaking = 'Đang nói';
   static const stopHint = 'Bấm nút âm lượng để dừng đọc';
 
@@ -105,21 +108,21 @@ class S {
   static const stateError = 'Có lỗi';
 
   // Hỏi
-  static const askTitle = 'Hỏi về trang này';
+  static const askTitle = 'Hỏi về ảnh này';
   static const askOpen =
-      'Hỏi về trang vừa chụp. Bấm nút âm lượng, hoặc chạm hai lần nút Nói câu hỏi ngay trên nút '
+      'Hỏi về ảnh vừa chụp. Bấm nút âm lượng, hoặc chạm hai lần nút Nói câu hỏi ngay trên nút '
       'Quay lại, rồi nói câu hỏi của bạn.';
   static const askOpenNoStt =
-      'Hỏi về trang vừa chụp. Điện thoại chưa nhận được giọng nói, nên có ba câu hỏi gợi ý '
+      'Hỏi về ảnh vừa chụp. Điện thoại chưa nhận được giọng nói, nên có ba câu hỏi gợi ý '
       'ở giữa màn hình. Nút Quay lại ở mép dưới.';
   static const asking = 'Đang hỏi, xin chờ.';
-  static const askNeedPage = 'Hãy chụp một trang trước khi hỏi.';
-  static const askCannot = 'Trang này chưa đọc được nên chưa hỏi được. Bạn chụp lại trang nhé.';
+  static const askNeedPage = 'Bạn chụp một ảnh trước khi hỏi nhé.';
+  static const askCannot = 'Ảnh này chưa xem được nên chưa hỏi được. Bạn chụp lại nhé.';
   static const askEmpty = 'Chưa có câu trả lời. Bấm nút âm lượng rồi nói câu hỏi.';
   static const askEmptyNoStt = 'Chưa có câu trả lời. Chạm hai lần vào một câu hỏi gợi ý.';
   static const askEmptyShown =
       'Bấm nút âm lượng hoặc chạm hai lần nút Nói câu hỏi, rồi nói. '
-      'Ví dụ: "Hình vẽ có mấy phần?"';
+      'Ví dụ: "Trong ảnh có gì?"';
   static const askEmptyShownNoStt = 'Chọn một câu hỏi bên dưới. Câu trả lời sẽ được đọc to.';
 
   // Nói câu hỏi (nhận giọng nói trên máy hoặc của Google)
@@ -143,7 +146,7 @@ class S {
   static const sttAskPermission = 'Điện thoại sắp hỏi quyền dùng micro. Bạn chọn Cho phép để nói câu hỏi.';
   static const sttBusy = 'Micro đang bận, bạn thử lại sau giây lát.';
   static const cmdHelp =
-      'Bạn có thể hỏi bất cứ điều gì về trang vừa chụp. Bạn cũng có thể nói: đọc lại, đọc chậm lại, '
+      'Bạn có thể hỏi bất cứ điều gì về ảnh vừa chụp. Bạn cũng có thể nói: đọc lại, đọc chậm lại, '
       'đọc nhanh hơn, dừng lại, hoặc quay lại.';
   static const cmdStopped = 'Đã dừng.';
   static const rateSlowest = 'Đây là tốc độ chậm nhất.';
@@ -154,11 +157,7 @@ class S {
   static const answerLabel = 'Câu trả lời';
   static const answerSay = 'Câu trả lời. Chạm hai lần để nghe lại.';
   static const youAsked = 'Bạn hỏi';
-  static const askSuggestions = [
-    'Trang này nói về điều gì?',
-    'Hình vẽ gồm những phần nào?',
-    'Giải thích lại cho dễ hiểu hơn',
-  ];
+  static const askSuggestions = ['Trong ảnh có những gì?', 'Có chữ gì trong ảnh?', 'Giải thích lại cho dễ hiểu hơn'];
 
   // Thư viện
   static const sampleBadge = 'Bản mẫu';
@@ -209,12 +208,12 @@ class S {
   static const serverModeMock = 'Máy chủ đang ở chế độ thử, câu trả lời chưa phải từ mô hình thật.';
   static const serverAiModule = 'Máy chủ đang dùng mô hình thật của nhóm.';
   static const serverUnreachableStart =
-      'Chưa kết nối được máy chủ, nên chưa chụp và đọc trang được. '
+      'Chưa kết nối được máy chủ, nên chưa xem ảnh được. '
       'Thư viện đã lưu vẫn nghe được. Người hỗ trợ có thể kiểm tra trong Cài đặt.';
   static const serverMockStart = 'Lưu ý: máy chủ đang chạy dữ liệu thử, câu trả lời chưa phải từ mô hình thật.';
   static const speechRateFine = 'Tốc độ đọc chỉnh tinh';
   static const tryVoice = 'Nghe thử';
-  static const pageType = 'Loại trang';
+  static const pageType = 'Loại ảnh';
   static const demoMode = 'Chế độ demo';
   static const demoModeHint = 'Không cần máy chủ, trả lời mẫu để thử giao diện';
   static const demoSummary = 'Trang nói về cây xanh, có một hình vẽ cái cây.';
@@ -226,7 +225,8 @@ class S {
   static const saved = 'Đã lưu.';
 
   /// Tên loại hình để hiện cạnh kết quả: `image_type` của hợp đồng v0.1 hoặc `page_type` của API v1.
-  /// Loại không rõ (`other`, `unknown`, `auto`) thì không hiện.
+  /// Loại không rõ (`other`, `unknown`, `auto`) thì không hiện; `mixed` cũng vậy khi là ảnh vừa chụp, vì
+  /// máy chủ trả `mixed` cho mọi ảnh nó chưa phân loại được, kể cả ảnh cảnh vật (xem `capturedKindName`).
   static String? kindName(String code) => const {
     'bar_chart': 'Biểu đồ cột',
     'line_chart': 'Biểu đồ đường',
@@ -241,6 +241,9 @@ class S {
     'figure': 'Hình vẽ',
     'mixed': 'Chữ và hình',
   }[code];
+
+  /// Như [kindName] nhưng cho ảnh vừa chụp.
+  static String? capturedKindName(String code) => code == 'mixed' ? null : kindName(code);
 
   static const pageTypes = <String, String>{
     'auto': 'Tự nhận',

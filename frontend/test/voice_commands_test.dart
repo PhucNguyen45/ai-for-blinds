@@ -13,6 +13,8 @@ void main() {
       ('nhanh hơn đi', VoiceCommand.faster),
       ('Thôi.', VoiceCommand.stop),
       ('Quay lại', VoiceCommand.back),
+      ('Chụp ảnh mới', VoiceCommand.back),
+      ('Chụp lại đi.', VoiceCommand.back),
       ('Hướng dẫn', VoiceCommand.help),
     ]) {
       expect(parseVoiceCommand(cau), lenh, reason: cau);
