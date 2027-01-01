@@ -2,7 +2,7 @@
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
-Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt. Cập nhật 31/12/2026 (bản 1.1.0, nhận giọng nói trên máy, lệnh nói): 128 test đạt. Cập nhật 01/01/2027 (bản 1.2.0, giao diện khối màu, logo làm nút chụp): 130 test đạt.
+Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt. Cập nhật 31/12/2026 (bản 1.1.0, nhận giọng nói trên máy, lệnh nói): 128 test đạt. Cập nhật 01/01/2027 (bản 1.2.0, giao diện kiểu iOS, logo làm nút chụp): 130 test đạt.
 
 ## A. Máy tự kiểm — chạy `flutter test`
 
@@ -45,7 +45,7 @@ Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/fr
 ## C. Quy tắc thiết kế (rà khi review code)
 
 - [x] Nền đen, chữ trắng, điểm nhấn vàng gạch dẫn đường; gradient chỉ dùng làm lớp tối dưới chữ nằm trên hình camera (tăng tương phản), không trang trí
-- [x] Phông Be Vietnam Pro đóng gói trong app; chữ đọc ≥ 21, chữ nút ≥ 17, tự thu nhỏ khi phóng chữ hệ thống thay vì tràn
+- [x] Phông Inter đóng gói trong app; chữ đọc ≥ 21, chữ nút ≥ 17, tự thu nhỏ khi phóng chữ hệ thống thay vì tràn
 - [x] Không dùng màu làm kênh thông tin duy nhất: trạng thái lỗi có cả chữ "Có lỗi" và âm báo
 - [x] Không dùng SnackBar hay hộp thoại chỉ có chữ để báo lỗi
 - [x] Từ chỉ vị trí ("góc trên bên trái") chỉ dùng trong lời hướng dẫn, vì vị trí các nút cố định; câu báo trạng thái không dùng

@@ -100,7 +100,7 @@ lib/
 android/app/src/main/kotlin/vn/nckh/tnpvision/MainActivity.kt   bắt nút âm lượng
 android/app/proguard-rules.pro   luật giữ lớp cho bản release (thiếu thì app treo khi mở)
 assets/audio/               âm báo, sinh bằng tool/tao_am_bao.py
-assets/fonts/               Be Vietnam Pro (SIL OFL 1.1)
+assets/fonts/               Inter (SIL OFL 1.1, đã lược còn chữ Latinh)
 assets/library/             sách mẫu cho Thư viện
 tool/                       sinh âm báo, sinh biểu tượng app, kiểm môi trường và dựng APK
 test/                       test tự động + phản hồi thật của backend

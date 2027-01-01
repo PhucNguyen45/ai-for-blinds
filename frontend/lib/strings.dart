@@ -12,7 +12,8 @@ class S {
   static const appVersion = '1.2.0';
 
   // Khởi động và hướng dẫn
-  static const greeting = 'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
+  static const greeting =
+      'TNP Vision sẵn sàng. Bấm nút âm lượng, hoặc chạm hai lần vào giữa màn hình để chụp trang sách.';
   static const tutorial =
       'Chào bạn, đây là TNP Vision, trợ lý đọc sách giáo khoa. '
       'Chạm một lần vào bất kỳ đâu để nghe tên nút. Chạm hai lần để dùng nút đó. '
@@ -72,7 +73,6 @@ class S {
   static const resultSay = 'Kết quả trang vừa chụp. Chạm hai lần để chụp trang mới.';
   static const errorSay = 'Có lỗi. Chạm hai lần để quay lại camera.';
   static const busySay = 'Đang đọc trang, xin chờ.';
-  static const captureHint = 'Chạm hai lần để chụp';
   static const newPageHint = 'Chạm hai lần: chụp trang mới';
   static const retryHint = 'Chạm hai lần: quay lại camera';
   static const resultTitle = 'Trang vừa chụp';
@@ -93,6 +93,7 @@ class S {
   static const homeSay = 'Màn hình chụp.';
   static const captionIdle = 'Chạm một lần để nghe, chạm hai lần để dùng';
   static const stateSending = 'Đang đọc trang…';
+  static const stateSpeaking = 'Đang nói';
   static const stateAsking = 'Đang hỏi…';
   static const stateError = 'Có lỗi';
 
@@ -126,7 +127,8 @@ class S {
   static const sttNetwork =
       'Nhận giọng nói đang cần mạng mà mạng yếu. Bạn thử lại, hoặc tải gói nhận giọng nói '
       'tiếng Việt ngoại tuyến cho điện thoại.';
-  static const sttPermission = 'TNP Vision chưa được phép dùng micro. Bạn cấp quyền micro cho TNP Vision trong cài đặt điện thoại.';
+  static const sttPermission =
+      'TNP Vision chưa được phép dùng micro. Bạn cấp quyền micro cho TNP Vision trong cài đặt điện thoại.';
   static const sttLanguage =
       'Điện thoại chưa có nhận giọng nói tiếng Việt. Bạn vào cài đặt Google, mục Giọng nói, '
       'tải tiếng Việt.';

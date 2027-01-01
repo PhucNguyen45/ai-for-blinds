@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart' show CameraException;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
@@ -39,7 +40,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   StreamSubscription<String>? _volumeSub;
 
   /// Người dùng đã rời kết quả để chụp trang mới.
@@ -59,7 +60,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   final _scope = GlobalKey<ExploreScopeState>();
 
-  late final AnimationController _scan = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
   late final AnimationController _flash = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 320),
@@ -73,7 +73,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _c.addListener(_syncScan);
     _c.addListener(_syncGuide);
     _c.addListener(_syncAwake);
     _s.capture.state.addListener(_syncGuide);
@@ -87,7 +86,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _c.removeListener(_syncScan);
     _c.removeListener(_syncGuide);
     _c.removeListener(_syncAwake);
     _s.capture.state.removeListener(_syncGuide);
@@ -95,7 +93,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _stopGuide();
     _volumeSub?.cancel();
     _s.capture.close();
-    _scan.dispose();
     _flash.dispose();
     super.dispose();
   }
@@ -167,15 +164,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (want == _awake) return;
     _awake = want;
     unawaited(_s.bridge.keepAwake(want));
-  }
-
-  void _syncScan() {
-    final run = _c.busy && _c.pendingQuestion == null && mounted && !MediaQuery.disableAnimationsOf(context);
-    if (run && !_scan.isAnimating) {
-      _scan.repeat();
-    } else if (!run && _scan.isAnimating) {
-      _scan.stop();
-    }
   }
 
   void _listenVolumeKeys() {
@@ -323,7 +311,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               fit: StackFit.expand,
               children: [
                 _backdrop(stage),
-                const _Scrims(),
+                if (stage == _Stage.camera || stage == _Stage.busy) const _Scrims(),
+                EdgeGlow(active: stage == _Stage.busy),
                 IgnorePointer(
                   child: FadeTransition(
                     opacity: _flash.drive(Tween(begin: 0.85, end: 0.0)),
@@ -332,74 +321,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                 ),
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: GlassButton(
-                                label: S.settings,
-                                spoken: S.settingsSay,
-                                icon: Icons.tune_rounded,
-                                accent: AppTheme.setup,
-                                onActivate: _openSettings,
-                              ),
-                            ),
-                            Expanded(
-                              child: GlassButton(
-                                label: S.helpLabel,
-                                spoken: S.helpSay,
-                                icon: Icons.help_rounded,
-                                onActivate: () => _c.readText(S.help, id: 'help'),
-                              ),
-                            ),
-                          ],
-                        ),
+                        _topBar(stage),
                         if (!widget.voiceReady) _VoiceMissing(onOpen: _s.bridge.openTtsSettings),
                         Expanded(child: _stageTarget(stage)),
                         const SizedBox(height: 6),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: CaptionBubble(caption: _s.caption),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: AppTheme.tileHeight,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: ColorTile(
-                                  // Trang vừa có tóm tắt: cùng chỗ, đổi thành "Nghe chi tiết" (bản đầy đủ).
-                                  label: _c.hasDetail ? S.detail : S.repeat,
-                                  spoken: _c.hasDetail ? S.detailSay : S.repeatSay,
-                                  icon: _c.hasDetail ? Icons.subject_rounded : Icons.replay_rounded,
-                                  color: AppTheme.guide,
-                                  onActivate: _c.repeat,
-                                ),
-                              ),
-                              Expanded(
-                                child: ColorTile(
-                                  label: S.ask,
-                                  spoken: S.askSay,
-                                  icon: Icons.forum_rounded,
-                                  color: AppTheme.ask,
-                                  onActivate: _openAsk,
-                                ),
-                              ),
-                              Expanded(
-                                child: ColorTile(
-                                  label: S.library,
-                                  spoken: S.librarySay,
-                                  icon: Icons.auto_stories_rounded,
-                                  color: AppTheme.lib,
-                                  onActivate: _openLibrary,
-                                ),
-                              ),
-                            ],
-                          ),
+                        CaptionLine(caption: _s.caption),
+                        const SizedBox(height: 10),
+                        GlassBar(
+                          children: [
+                            BarItem(
+                              // Trang vừa có tóm tắt: cùng chỗ, đổi thành "Nghe chi tiết" (bản đầy đủ).
+                              label: _c.hasDetail ? S.detail : S.repeat,
+                              spoken: _c.hasDetail ? S.detailSay : S.repeatSay,
+                              icon: _c.hasDetail
+                                  ? CupertinoIcons.text_alignleft
+                                  : CupertinoIcons.arrow_counterclockwise,
+                              highlight: _c.hasDetail,
+                              onActivate: _c.repeat,
+                            ),
+                            BarItem(
+                              label: S.ask,
+                              spoken: S.askSay,
+                              icon: CupertinoIcons.bubble_left_bubble_right_fill,
+                              onActivate: _openAsk,
+                            ),
+                            BarItem(
+                              label: S.library,
+                              spoken: S.librarySay,
+                              icon: CupertinoIcons.book_fill,
+                              onActivate: _openLibrary,
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -413,9 +369,55 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
 
+  Widget _topBar(_Stage stage) => Stack(
+    alignment: Alignment.center,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: CornerButton(
+              label: S.settings,
+              spoken: S.settingsSay,
+              icon: CupertinoIcons.gear_alt_fill,
+              alignment: Alignment.centerLeft,
+              onActivate: _openSettings,
+            ),
+          ),
+          Expanded(
+            child: CornerButton(
+              label: S.helpLabel,
+              spoken: S.helpSay,
+              icon: CupertinoIcons.question,
+              alignment: Alignment.centerRight,
+              onActivate: () => _c.readText(S.help, id: 'help'),
+            ),
+          ),
+        ],
+      ),
+      IgnorePointer(
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 72),
+            child: ValueListenableBuilder(
+              valueListenable: _s.caption,
+              builder: (_, c, _) {
+                final busy = stage == _Stage.busy;
+                return StatusIsland(
+                  text: busy ? S.stateSending : (c.speaking ? S.stateSpeaking : S.appName),
+                  active: busy || c.speaking,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
   /// Nền: hình camera trực tiếp, hoặc ảnh vừa chụp khi đang chờ và khi xem kết quả.
   Widget _backdrop(_Stage stage) {
     final img = _c.lastImage;
+    if (stage == _Stage.result || stage == _Stage.error) return AmbientBackground(image: img);
     if (img != null && stage != _Stage.camera) {
       return Image.memory(
         img,
@@ -472,214 +474,135 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   Widget _cameraStage({required bool busy}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (busy) ColoredBox(color: AppTheme.ink.withValues(alpha: 0.35)),
-          const Padding(padding: EdgeInsets.all(14), child: PageBrackets()),
-          if (busy)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-              child: AnimatedBuilder(
-                animation: _scan,
-                builder: (_, _) => Align(
-                  alignment: Alignment(0, -1 + 2 * Curves.easeInOut.transform(_scan.value)),
-                  child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppTheme.guide,
-                      borderRadius: BorderRadius.circular(2),
-                      boxShadow: [
-                        BoxShadow(color: AppTheme.guide.withValues(alpha: 0.6), blurRadius: 18, spreadRadius: 2),
-                      ],
-                    ),
+    // Đang đọc trang: để nguyên ảnh vừa chụp, quầng sáng quanh mép và viên trên cùng nói thay.
+    if (busy) return const SizedBox.expand();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const Padding(padding: EdgeInsets.fromLTRB(10, 12, 10, 10), child: PageBrackets()),
+        ValueListenableBuilder<CameraState>(
+          valueListenable: _s.capture.state,
+          builder: (_, state, _) => switch (state) {
+            CameraState.ready => const SizedBox.shrink(),
+            _ => Center(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 0, 28, 90),
+                child: Text(
+                  switch (state) {
+                    CameraState.denied => S.cameraDenied,
+                    CameraState.missing => S.noCamera,
+                    CameraState.loading => S.cameraOpening,
+                    _ => S.cameraNotReady,
+                  },
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    height: 1.4,
+                    letterSpacing: -0.3,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.paper,
                   ),
                 ),
               ),
             ),
-          if (!busy)
-            ValueListenableBuilder<CameraState>(
-              valueListenable: _s.capture.state,
-              builder: (_, state, _) => switch (state) {
-                CameraState.ready => const SizedBox.shrink(),
-                _ => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Text(
-                      switch (state) {
-                        CameraState.denied => S.cameraDenied,
-                        CameraState.missing => S.noCamera,
-                        CameraState.loading => S.cameraOpening,
-                        _ => S.cameraNotReady,
-                      },
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: AppTheme.paper),
-                    ),
-                  ),
-                ),
-              },
-            ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 22, left: 12, right: 12),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    StatusPill(text: busy ? S.stateSending : S.captureHint),
-                    const SizedBox(height: 14),
-                    ShutterRing(busy: busy),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+          },
+        ),
+        const Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(padding: EdgeInsets.only(bottom: 30), child: ShutterRing()),
+        ),
+      ],
     );
   }
 
-  /// Thẻ kết quả hoặc lỗi: đầu thẻ là khối màu (vàng, đỏ cam), thân thẻ nền tối.
-  Widget _card({required Color color, required Widget head, required Widget child}) => Container(
-    decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(28)),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          color: color,
-          constraints: const BoxConstraints(minHeight: 76),
-          padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
-          child: head,
-        ),
-        Expanded(
-          child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: child),
-        ),
-      ],
-    ),
+  Widget _hint(String text) => Text(
+    text,
+    textAlign: TextAlign.center,
+    style: const TextStyle(fontSize: 16, letterSpacing: -0.2, fontWeight: FontWeight.w500, color: AppTheme.mute),
   );
 
   Widget _resultCard() {
     final last = _c.last!;
     final kind = S.kindName(last.pageType);
-    final reading = _c.readingId == ReaderController.pageId && _c.sentenceIndex >= 0;
-    return _card(
-      color: AppTheme.guide,
-      head: Row(
-        children: [
-          _Thumb(bytes: _c.lastImage),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    S.resultTitle,
-                    style: TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w800, color: AppTheme.ink),
-                  ),
-                ),
-                if (kind != null)
-                  Text(
-                    kind,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.ink),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          VoiceEye(active: reading, size: 48),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              PageThumb(bytes: _c.lastImage, size: 64),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      S.resultTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 1.3,
+                        letterSpacing: -0.4,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.paper,
+                      ),
+                    ),
+                    if (kind != null)
+                      Text(
+                        kind,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, height: 1.35, letterSpacing: -0.2, color: AppTheme.mute),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
           Expanded(
             child: ReadingText(
               sentences: _c.pageSentences,
-              fontSize: 24,
+              fontSize: 28,
               active: _c.readingId == ReaderController.pageId ? _c.sentenceIndex : -1,
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            S.newPageHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.mute),
-          ),
+          const SizedBox(height: 6),
+          // Đang đọc thì nhường chỗ nhìn cho lời đọc.
+          Opacity(opacity: _c.status == ReaderStatus.speaking ? 0 : 1, child: _hint(S.newPageHint)),
         ],
       ),
     );
   }
 
   Widget _errorCard() {
-    return _card(
-      color: AppTheme.danger,
-      head: const Row(
-        children: [
-          Icon(Icons.error_rounded, size: 38, color: AppTheme.ink),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              S.stateError,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.ink),
-            ),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Icon(CupertinoIcons.exclamationmark_triangle_fill, size: 44, color: AppTheme.danger),
+          ),
+          const SizedBox(height: 14),
+          const Text(S.stateError, style: AppTheme.largeTitle),
+          const SizedBox(height: 10),
           Expanded(
             child: SingleChildScrollView(
-              child: Text(_c.errorText, style: const TextStyle(fontSize: 23, height: 1.45, color: AppTheme.paper)),
+              child: Text(
+                _c.errorText,
+                style: const TextStyle(fontSize: 22, height: 1.45, letterSpacing: -0.3, color: AppTheme.paper),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            S.retryHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.mute),
-          ),
+          const SizedBox(height: 6),
+          _hint(S.retryHint),
         ],
       ),
-    );
-  }
-}
-
-/// Ảnh nhỏ của trang vừa chụp cạnh kết quả (cho người hỗ trợ đối chiếu).
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.bytes});
-  final Uint8List? bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = bytes;
-    return Container(
-      width: 58,
-      height: 58,
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceHigh,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.ink, width: 2.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: b == null
-          ? const Icon(Icons.menu_book_rounded, color: AppTheme.guide)
-          : Image.memory(
-              b,
-              fit: BoxFit.cover,
-              cacheWidth: 180,
-              errorBuilder: (_, _, _) => const Icon(Icons.menu_book_rounded, color: AppTheme.guide),
-            ),
     );
   }
 }
@@ -736,30 +659,33 @@ class _VoiceMissing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(5, 6, 5, 0),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppTheme.ink.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.danger, width: 2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          decoration: const ShapeDecoration(
+            color: AppTheme.surface,
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          ),
+          child: const Text(
+            S.voiceMissingShown,
+            style: TextStyle(fontSize: 17, height: 1.35, letterSpacing: -0.2, color: AppTheme.danger),
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(S.voiceMissingShown, style: TextStyle(fontSize: 16, height: 1.35, color: AppTheme.danger)),
-            const SizedBox(height: 6),
-            RowButton(
-              title: S.openTtsSettings,
-              spoken: S.openTtsSettings,
-              icon: Icons.record_voice_over_rounded,
-              accent: AppTheme.danger,
-              onActivate: onOpen,
-            ),
-          ],
+        SizedBox(
+          height: AppTheme.minTouch,
+          child: RowButton(
+            title: S.openTtsSettings,
+            spoken: S.openTtsSettings,
+            icon: CupertinoIcons.speaker_2_fill,
+            iconColor: const Color(0xFFD70015),
+            first: false,
+            onActivate: onOpen,
+          ),
         ),
-      ),
+      ],
     );
   }
 }

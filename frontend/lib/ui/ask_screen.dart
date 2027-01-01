@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
@@ -206,63 +207,48 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
       body: ExploreScope(
         key: _scope,
         feedback: this,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: ListenableBuilder(
-              listenable: _c,
-              builder: (context, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ScreenHeader(
-                    color: AppTheme.ask,
-                    title: S.askTitle,
-                    intro: noStt ? S.askOpenNoStt : S.askOpen,
-                    onIntro: () => _c.announce(noStt ? S.askOpenNoStt : S.askOpen),
-                    trailing: _thumb(),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 6),
-                          Expanded(child: _answerTarget(noStt)),
-                          if (noStt)
-                            for (final q in S.askSuggestions)
-                              SizedBox(
-                                height: 84,
-                                child: RowButton(
-                                  title: q,
-                                  spoken: '$q. Chạm hai lần để hỏi.',
-                                  icon: Icons.chat_bubble_rounded,
-                                  accent: AppTheme.ask,
-                                  onActivate: () => unawaited(_c.ask(q)),
-                                ),
-                              )
-                          else
-                            _micTile(),
-                          const SizedBox(height: 2),
-                          BackBar(onActivate: _back),
-                        ],
-                      ),
+        child: ListenableBuilder(
+          listenable: _c,
+          builder: (context, _) => ChildScreen(
+            background: AmbientBackground(image: _c.lastImage),
+            overlay: EdgeGlow(active: _listening || _c.pendingQuestion != null),
+            children: [
+              ScreenHeader(
+                title: S.askTitle,
+                intro: noStt ? S.askOpenNoStt : S.askOpen,
+                onIntro: () => _c.announce(noStt ? S.askOpenNoStt : S.askOpen),
+                trailing: _c.lastImage == null ? null : PageThumb(bytes: _c.lastImage),
+              ),
+              Expanded(child: _answerTarget(noStt)),
+              const SizedBox(height: 4),
+              if (noStt) ...[
+                for (final (i, q) in S.askSuggestions.indexed)
+                  SizedBox(
+                    height: AppTheme.minTouch,
+                    child: RowButton(
+                      title: q,
+                      spoken: '$q. Chạm hai lần để hỏi.',
+                      icon: CupertinoIcons.chat_bubble_fill,
+                      iconColor: const Color(0xFF0A84FF),
+                      first: i == 0,
+                      last: i == S.askSuggestions.length - 1,
+                      onActivate: () => unawaited(_c.ask(q)),
                     ),
                   ),
-                ],
-              ),
-            ),
+                const SizedBox(height: 8),
+              ] else
+                _micTile(),
+              BackBar(onActivate: _back),
+            ],
           ),
         ),
       ),
     );
   }
 
+  /// Nút chính của màn hình: viên trắng, việc quan trọng nhất nên sáng nhất.
   Widget _micTile() {
     final on = _listening;
-    // Đang nghe: khung trên đã vàng cả mảng, nút này chuyển trắng để không lẫn vào nhau.
-    final color = on ? AppTheme.paper : AppTheme.ask;
     return ExploreTarget(
       label: on ? S.micStop : S.mic,
       spoken: on ? S.micStopSay : S.micSay,
@@ -270,61 +256,31 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
       onActivate: () => unawaited(_toggle()),
       builder: (context, focused) => FocusFrame(
         focused: focused,
+        radius: 42,
         child: Container(
-          height: 122,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppTheme.radius)),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          height: 84,
+          decoration: const ShapeDecoration(color: AppTheme.paper, shape: StadiumBorder()),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(color: AppTheme.ink, shape: BoxShape.circle),
-                  child: Icon(on ? Icons.stop_rounded : Icons.mic_rounded, size: 42, color: color),
-                ),
-                const SizedBox(width: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      on ? S.listeningShown : S.mic,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        letterSpacing: -0.4,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.ink,
-                      ),
-                    ),
-                    Text(
-                      on ? 'Chạm để dừng' : 'hoặc bấm nút âm lượng',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.ink),
-                    ),
-                  ],
+                Icon(on ? CupertinoIcons.stop_fill : CupertinoIcons.mic_fill, size: 30, color: AppTheme.ink),
+                const SizedBox(width: 12),
+                Text(
+                  on ? 'Chạm để dừng' : S.mic,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.ink,
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget? _thumb() {
-    final b = _c.lastImage;
-    if (b == null) return null;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.memory(
-        b,
-        width: 52,
-        height: 52,
-        fit: BoxFit.cover,
-        cacheWidth: 160,
-        errorBuilder: (_, _, _) => const SizedBox(width: 52, height: 52),
       ),
     );
   }
@@ -338,37 +294,33 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
       onActivate: _c.repeatAnswer,
       builder: (context, focused) => FocusFrame(
         focused: focused,
-        radius: 26,
-        child: Container(
-          decoration: BoxDecoration(
-            color: _listening ? AppTheme.guide : AppTheme.surface,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          padding: const EdgeInsets.all(18),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
           child: _listening ? _listeningBody() : _answerBody(noStt),
         ),
       ),
     );
   }
 
-  Widget _listeningBody() {
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const VoiceEye(active: true, size: 168),
-            const SizedBox(height: 18),
-            Text(
-              _partial.isEmpty ? S.listeningShown : '“$_partial”',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 26, height: 1.4, fontWeight: FontWeight.w700, color: AppTheme.ink),
-            ),
-          ],
-        ),
+  /// Con mắt lớn và một dòng chữ ở giữa (đang nghe, hoặc chưa hỏi gì).
+  Widget _centered({required bool active, required String text, required TextStyle style}) => Center(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VoiceEye(active: active, size: active ? 132 : 84, color: AppTheme.paper),
+          const SizedBox(height: 22),
+          Text(text, textAlign: TextAlign.center, style: style),
+        ],
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _listeningBody() => _centered(
+    active: true,
+    text: _partial.isEmpty ? S.listeningShown : _partial,
+    style: AppTheme.largeTitle.copyWith(fontSize: 28, height: 1.3, fontWeight: FontWeight.w600),
+  );
 
   Widget _answerBody(bool noStt) {
     final pending = _c.pendingQuestion;
@@ -377,21 +329,10 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
     final question = pending ?? (turns.isEmpty ? null : turns.last.question);
 
     if (question == null && !failed) {
-      return Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const EyeMark(size: 104, color: AppTheme.ask),
-              const SizedBox(height: 14),
-              Text(
-                noStt ? S.askEmptyShownNoStt : S.askEmptyShown,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 21, height: 1.4, fontWeight: FontWeight.w600, color: AppTheme.paper),
-              ),
-            ],
-          ),
-        ),
+      return _centered(
+        active: false,
+        text: noStt ? S.askEmptyShownNoStt : S.askEmptyShown,
+        style: const TextStyle(fontSize: 20, height: 1.45, letterSpacing: -0.3, color: AppTheme.paper),
       );
     }
     return Column(
@@ -403,23 +344,18 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
               alignment: Alignment.topRight,
               heightFactor: 1,
               child: Container(
-                clipBehavior: Clip.hardEdge,
-                margin: const EdgeInsets.only(left: 36, bottom: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: const BoxDecoration(
-                  color: AppTheme.ask,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    topRight: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
-                    bottomRight: Radius.circular(4),
-                  ),
+                clipBehavior: Clip.antiAlias,
+                margin: const EdgeInsets.only(left: 48, bottom: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                decoration: ShapeDecoration(
+                  color: const Color(0xFF3A3A3D),
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
                 ),
                 child: Text(
                   question,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: AppTheme.ink),
+                  style: const TextStyle(fontSize: 19, height: 1.35, letterSpacing: -0.3, color: AppTheme.paper),
                 ),
               ),
             ),
@@ -430,26 +366,21 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
               ? const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: CircularProgressIndicator(strokeWidth: 3, color: AppTheme.guide),
-                    ),
+                    CupertinoActivityIndicator(radius: 13, color: AppTheme.paper),
                     SizedBox(width: 12),
-                    Text(
-                      S.stateAsking,
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppTheme.guide),
-                    ),
+                    Text(S.stateAsking, style: TextStyle(fontSize: 20, letterSpacing: -0.3, color: AppTheme.paper)),
                   ],
                 )
               : failed
               ? SingleChildScrollView(
-                  child: Text(_c.errorText, style: const TextStyle(fontSize: 20, height: 1.45, color: AppTheme.danger)),
+                  child: Text(
+                    _c.errorText,
+                    style: const TextStyle(fontSize: 21, height: 1.45, letterSpacing: -0.3, color: AppTheme.danger),
+                  ),
                 )
               : ReadingText(
                   sentences: splitSentences(turns.last.answer),
                   active: _c.readingId == ReaderController.answerId ? _c.sentenceIndex : -1,
-                  fontSize: 24,
                 ),
         ),
       ],

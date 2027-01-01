@@ -69,20 +69,25 @@ flutter:
     - assets/audio/
     - assets/library/
 
-  # Phông Be Vietnam Pro (SIL OFL 1.1, xem assets/fonts/OFL.txt): đóng gói sẵn để chạy không cần mạng
+  # Phông Inter (SIL OFL 1.1, xem assets/fonts/OFL.txt): gần với phông của iPhone, đủ dấu tiếng Việt,
+  # đã lược còn chữ Latinh và ký hiệu toán, đóng gói sẵn để chạy không cần mạng
   fonts:
-    - family: BeVietnamPro
+    - family: Inter
       fonts:
-        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+        - asset: assets/fonts/Inter-Regular.otf
           weight: 400
-        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+        - asset: assets/fonts/Inter-Medium.otf
           weight: 500
-        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+        - asset: assets/fonts/Inter-SemiBold.otf
           weight: 600
-        - asset: assets/fonts/BeVietnamPro-Bold.ttf
+        - asset: assets/fonts/Inter-Bold.otf
           weight: 700
-        - asset: assets/fonts/BeVietnamPro-ExtraBold.ttf
-          weight: 800
+    - family: InterDisplay
+      fonts:
+        - asset: assets/fonts/InterDisplay-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/InterDisplay-Bold.otf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -130,13 +130,13 @@ void main() {
   });
 
   group('màu và chuyển động', () {
-    test('UI-22: chữ và nền mọi khối màu đạt tương phản 7:1', () {
+    test('UI-22: chữ và nền đạt tương phản 7:1', () {
       double ratio(Color a, Color b) {
         final x = a.computeLuminance(), y = b.computeLuminance();
         return (x > y ? x + 0.05 : y + 0.05) / (x > y ? y + 0.05 : x + 0.05);
       }
 
-      for (final c in [AppTheme.guide, AppTheme.ask, AppTheme.lib, AppTheme.setup, AppTheme.danger, AppTheme.paper]) {
+      for (final c in [AppTheme.guide, AppTheme.danger, AppTheme.paper]) {
         expect(ratio(AppTheme.ink, c), greaterThan(7), reason: '$c');
       }
       for (final nen in [AppTheme.ink, AppTheme.surface, AppTheme.surfaceHigh]) {

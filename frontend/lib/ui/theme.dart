@@ -1,30 +1,27 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Bảng màu và cỡ chữ của TNP Vision.
+/// Màu, chữ và chuyển cảnh của TNP Vision, theo ngôn ngữ thiết kế của iOS.
 ///
-/// - Nền gần đen, chữ trắng ngà, điểm nhấn **vàng gạch dẫn đường** (màu gạch lát vỉa hè
-///   dành cho người khiếm thị). Mọi cặp chữ/nền đạt tương phản trên 7:1 (WCAG AAA).
-/// - Mỗi chức năng một màu, kèm biểu tượng và chữ: vàng = chụp và đọc, xanh trời = Hỏi, xanh lá = Thư viện,
-///   tím = Cài đặt. Nút trên màn hình chính và đầu màn hình con cùng màu, nên liếc qua là biết đang ở đâu.
-///   Màu chỉ giúp người nhìn kém tìm nhanh, không bao giờ là cách phân biệt duy nhất.
-/// - Hình chủ đạo là logo "Mắt sóng âm" (`EyeMark`): nút chụp, lúc app nói, lúc app nghe đều là con mắt này.
-/// - Phông Be Vietnam Pro (đóng gói sẵn, chạy không cần mạng), thiết kế cho dấu tiếng Việt.
+/// - Nền đen, bề mặt xám của iOS, chữ trắng; MỘT màu nhấn là vàng của logo, chỉ dùng cho thứ đang diễn ra
+///   (đang nói, câu đang đọc, việc nên làm tiếp). Ảnh trang sách và bìa sách là nơi có màu.
+/// - Bề mặt nổi là kính mờ viền sáng mảnh (`Glass`), góc bo liền kiểu iOS.
+/// - Chữ trên nền đạt tương phản trên 7:1 (WCAG AAA).
+/// - Phông Inter (đóng gói sẵn, chạy không cần mạng), gần với phông của iPhone, đủ dấu tiếng Việt.
 class AppTheme {
   AppTheme._();
 
-  static const font = 'BeVietnamPro';
+  static const font = 'Inter';
+  static const display = 'InterDisplay';
 
-  static const ink = Color(0xFF0B0B0F); // nền
-  static const surface = Color(0xFF18181F); // thẻ
-  static const surfaceHigh = Color(0xFF25252E); // hàng bấm được
-  static const line = Color(0xFF3A3A41);
-  static const paper = Color(0xFFF5F4EE); // chữ chính
-  static const mute = Color(0xFFB4B2A8); // chữ phụ, ~9:1 trên nền
-  static const guide = Color(0xFFFFD60A); // vàng dẫn đường: chụp, đọc lại, câu đang đọc
-  static const ask = Color(0xFF6CBBFF); // Hỏi
-  static const lib = Color(0xFF4FE0A0); // Thư viện
-  static const setup = Color(0xFFC6B2FF); // Cài đặt
-  static const danger = Color(0xFFFF8A7A);
+  static const ink = Color(0xFF000000); // nền
+  static const surface = Color(0xFF1C1C1E); // thẻ, nhóm cài đặt
+  static const surfaceHigh = Color(0xFF2C2C2E); // ô nhập, bong bóng
+  static const line = Color(0xFF38383A);
+  static const paper = Color(0xFFFFFFFF); // chữ chính
+  static const mute = Color(0xFFBDBDC4); // chữ phụ
+  static const guide = Color(0xFFFFD60A); // màu nhấn duy nhất
+  static const danger = Color(0xFFFF7A70);
 
   // Tên cũ, giữ cho mã đang dùng.
   static const background = ink;
@@ -33,8 +30,18 @@ class AppTheme {
 
   /// Vùng chạm tối thiểu theo yêu cầu UI-21.
   static const minTouch = 80.0;
-  static const tileHeight = 116.0;
+  static const tileHeight = 100.0;
   static const radius = 28.0;
+
+  /// Tiêu đề lớn đầu màn hình.
+  static const largeTitle = TextStyle(
+    fontFamily: display,
+    fontSize: 34,
+    height: 1.15,
+    letterSpacing: -0.5,
+    fontWeight: FontWeight.w700,
+    color: paper,
+  );
 
   static ThemeData build() {
     final base = ThemeData(
@@ -45,10 +52,8 @@ class AppTheme {
       colorScheme: const ColorScheme.dark(
         primary: guide,
         onPrimary: ink,
-        secondary: ask,
+        secondary: paper,
         onSecondary: ink,
-        tertiary: lib,
-        onTertiary: ink,
         surface: ink,
         onSurface: paper,
         surfaceContainer: surface,
@@ -59,47 +64,52 @@ class AppTheme {
       ),
     );
     return base.copyWith(
+      splashFactory: NoSplash.splashFactory,
       textTheme: base.textTheme
           .apply(bodyColor: paper, displayColor: paper, fontFamily: font)
           .copyWith(
-            bodyLarge: const TextStyle(fontFamily: font, fontSize: 22, height: 1.45, color: paper),
-            bodyMedium: const TextStyle(fontFamily: font, fontSize: 20, height: 1.45, color: paper),
-            titleLarge: const TextStyle(fontFamily: font, fontSize: 26, fontWeight: FontWeight.w800, color: paper),
-            labelLarge: const TextStyle(fontFamily: font, fontSize: 22, fontWeight: FontWeight.w700),
+            bodyLarge: const TextStyle(fontFamily: font, fontSize: 20, height: 1.4, color: paper),
+            bodyMedium: const TextStyle(fontFamily: font, fontSize: 18, height: 1.4, color: paper),
+            labelLarge: const TextStyle(fontFamily: font, fontSize: 18, fontWeight: FontWeight.w600),
           ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: ink,
-        foregroundColor: paper,
-        toolbarHeight: 72,
-        titleTextStyle: TextStyle(fontFamily: font, fontSize: 24, fontWeight: FontWeight.w800, color: paper),
-      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: line, width: 2),
-        ),
+        fillColor: surfaceHigh,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: guide, width: 3),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: guide, width: 2),
         ),
       ),
       sliderTheme: const SliderThemeData(
-        trackHeight: 10,
-        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 18),
+        trackHeight: 6,
+        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 15),
         activeTrackColor: guide,
-        thumbColor: guide,
+        thumbColor: paper,
         inactiveTrackColor: line,
       ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ink : mute),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? guide : surfaceHigh),
-      ),
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
-      ),
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _SlideTransitions()}),
     );
   }
+}
+
+/// Chuyển cảnh trượt ngang của iOS, bỏ cử chỉ vuốt mép để quay lại: vuốt ở app này là để dò nút.
+class _SlideTransitions extends PageTransitionsBuilder {
+  const _SlideTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => CupertinoPageTransition(
+    primaryRouteAnimation: animation,
+    secondaryRouteAnimation: secondaryAnimation,
+    linearTransition: false,
+    child: child,
+  );
 }
