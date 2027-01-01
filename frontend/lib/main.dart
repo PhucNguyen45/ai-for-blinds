@@ -60,7 +60,7 @@ Future<void> main() async {
     library: ApiLibrarySource(api: () => settings.api, cache: settings),
   );
 
-  runApp(TnpVisionApp(services: services, voiceReady: voiceReady));
+  runApp(TnpVisionApp(services: services, voiceReady: voiceReady, intro: true));
 
   // Câu đầu tiên người dùng nghe khi mở app: lần đầu là lời hướng dẫn đầy đủ.
   if (!voiceReady) {
@@ -90,10 +90,13 @@ Future<void> _checkServer(SettingsStore settings, ReaderController controller) a
 }
 
 class TnpVisionApp extends StatelessWidget {
-  const TnpVisionApp({super.key, required this.services, required this.voiceReady});
+  const TnpVisionApp({super.key, required this.services, required this.voiceReady, this.intro = false});
 
   final AppServices services;
   final bool voiceReady;
+
+  /// Hiện con mắt mở ra lúc vừa mở app (test thì không).
+  final bool intro;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +104,7 @@ class TnpVisionApp extends StatelessWidget {
       title: S.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
-      home: HomeScreen(services: services, voiceReady: voiceReady),
+      home: HomeScreen(services: services, voiceReady: voiceReady, intro: intro),
     );
   }
 }

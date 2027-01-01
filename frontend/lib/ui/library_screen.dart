@@ -7,19 +7,11 @@ import '../app_services.dart';
 import '../library/library_data.dart';
 import '../reader/reader_controller.dart';
 import '../strings.dart';
+import 'book_cover.dart';
+import 'effects.dart';
 import 'explore.dart';
 import 'theme.dart';
 import 'widgets.dart';
-
-/// Màu bìa sách: trên sáng, dưới đậm. Chữ trên bìa chỉ nằm ở phần đậm.
-List<Color> _cover(String key) => switch (key) {
-  'ask' => const [Color(0xFF3F8CFF), Color(0xFF12358F)],
-  'guide' => const [Color(0xFFFF9A3D), Color(0xFF9C2F0B)],
-  _ => const [Color(0xFF2FB98A), Color(0xFF07503F)],
-};
-
-/// Số lớp trong tên sách ("Tiếng Việt 4, tập 1" → "4"), vẽ lớn trên bìa.
-String? _grade(String title) => RegExp(r'(?<!tập )\b(1[0-2]|[1-9])\b', caseSensitive: false).stringMatch(title);
 
 /// Thư viện sách đã số hóa: lấy từ máy chủ của nhóm (`/v1/library`), mất mạng thì dùng bản đã lưu,
 /// chưa từng tải được thì dùng sách mẫu trong app (xem `library/library_data.dart`).
@@ -85,6 +77,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: FutureBuilder<LibraryData>(
           future: _data,
           builder: (context, snap) => ChildScreen(
+            background: AmbientBackground(
+              colors: switch (snap.data?.books.firstOrNull) {
+                final b? => bookColors(b.color),
+                null => null,
+              },
+            ),
             children: [
               ScreenHeader(
                 title: S.library,
@@ -128,7 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// Sách chia đều chỗ có sẵn, không cuộn (rê ngón tay là để dò nút). Không đủ chỗ thì hiện từng nhóm,
   /// hàng cuối là "Xem thêm sách", hết thì vòng lại từ đầu.
   Widget _shelf(List<Book> books, String note, double height) {
-    const minRow = 96.0, maxRow = 176.0;
+    const minRow = 96.0, maxRow = 188.0;
     final fit = (height / minRow).floor().clamp(2, 1 << 20);
     final paged = books.length > fit;
     final per = paged ? fit - 1 : books.length;
@@ -182,70 +180,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
-/// Bìa sách vẽ sẵn: màu chuyển, gáy sáng, số lớp lớn. Cao bao nhiêu thì rộng bằng ba phần tư.
-class _Cover extends StatelessWidget {
-  const _Cover({required this.book});
-  final Book book;
-
-  @override
-  Widget build(BuildContext context) {
-    final grade = _grade(book.title);
-    return AspectRatio(
-      aspectRatio: 0.74,
-      child: LayoutBuilder(
-        builder: (context, box) => Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.horizontal(
-              left: const Radius.circular(5),
-              right: Radius.circular(box.maxHeight * 0.09),
-            ),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _cover(book.color)),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Vệt sáng và vệt tối dọc gáy sách.
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: 0.14,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        stops: [0, 0.35, 0.75, 1],
-                        colors: [Color(0x00FFFFFF), Color(0x59FFFFFF), Color(0x40000000), Color(0x00000000)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Align(
-                alignment: const Alignment(0.35, 0.55),
-                child: grade == null
-                    ? Icon(CupertinoIcons.book_fill, size: box.maxHeight * 0.36, color: Colors.white)
-                    : Text(
-                        grade,
-                        textScaler: TextScaler.noScaling,
-                        style: TextStyle(
-                          fontFamily: AppTheme.display,
-                          fontSize: box.maxHeight * 0.58,
-                          height: 1,
-                          letterSpacing: -2,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Một cuốn trên kệ: bìa bên trái, tên và thông tin bên phải.
 class _BookCard extends StatelessWidget {
   const _BookCard({required this.book, required this.onOpen});
@@ -254,7 +188,7 @@ class _BookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grade = _grade(book.title);
+    final grade = bookGrade(book.title);
     return ExploreTarget(
       label: book.title,
       spoken: '${book.title}. ${book.pages.length} trang. ${S.openHint}',
@@ -266,8 +200,8 @@ class _BookCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: Row(
             children: [
-              _Cover(book: book),
-              const SizedBox(width: 20),
+              BookCover(book: book),
+              const SizedBox(width: 18),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) => FittedBox(
@@ -296,7 +230,9 @@ class _BookCard extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             book.subtitle,
-                            style: const TextStyle(fontSize: 16, letterSpacing: -0.2, color: AppTheme.mute),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15, letterSpacing: -0.3, color: AppTheme.soft),
                           ),
                         ],
                       ),
@@ -305,7 +241,7 @@ class _BookCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(CupertinoIcons.chevron_right, size: 20, color: Color(0xFF8E8E93)),
+              const Icon(CupertinoIcons.chevron_right, size: 20, color: Color(0xFFAEAEB2)),
             ],
           ),
         ),
@@ -365,13 +301,17 @@ class _BookScreenState extends State<BookScreen> {
       body: ExploreScope(
         feedback: widget.services,
         child: ChildScreen(
-          background: AmbientBackground(color: _cover(b.color).first),
+          background: ListenableBuilder(
+            listenable: _c,
+            builder: (_, _) =>
+                AmbientBackground(colors: bookColors(b.color), alive: _c.status == ReaderStatus.speaking),
+          ),
           children: [
             ScreenHeader(
               title: b.title,
               intro: '${b.title}. ${_pageIntro()} Trang ${_index + 1} trên ${b.pages.length}.',
               onIntro: () => _read(withTitle: true),
-              trailing: SizedBox(height: 62, child: _Cover(book: b)),
+              trailing: SizedBox(height: 66, child: BookCover(book: b)),
             ),
             Expanded(child: _pageTarget()),
             _progress(b.pages.length),
@@ -393,6 +333,7 @@ class _BookScreenState extends State<BookScreen> {
                       label: S.readPage,
                       icon: CupertinoIcons.play_fill,
                       main: true,
+                      playing: _c,
                       onActivate: () => unawaited(_read()),
                     ),
                   ),
@@ -418,7 +359,7 @@ class _BookScreenState extends State<BookScreen> {
   Widget _progress(int total) {
     const style = TextStyle(
       fontSize: 15,
-      color: AppTheme.mute,
+      color: AppTheme.soft,
       fontWeight: FontWeight.w500,
       fontFeatures: [FontFeature.tabularFigures()],
     );
@@ -426,14 +367,35 @@ class _BookScreenState extends State<BookScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (_index + 1) / total,
-              minHeight: 7,
-              color: AppTheme.paper,
-              backgroundColor: const Color(0x47FFFFFF),
-            ),
+          SizedBox(
+            height: 7,
+            child: total <= 24
+                // Ít trang: mỗi trang một vạch.
+                ? Row(
+                    spacing: 5,
+                    children: [
+                      for (var i = 0; i < total; i++)
+                        Expanded(
+                          child: AnimatedContainer(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 300),
+                            decoration: ShapeDecoration(
+                              color: i <= _index ? AppTheme.paper : const Color(0x47FFFFFF),
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (_index + 1) / total,
+                      color: AppTheme.paper,
+                      backgroundColor: const Color(0x47FFFFFF),
+                    ),
+                  ),
           ),
           const SizedBox(height: 7),
           Row(
@@ -454,6 +416,7 @@ class _BookScreenState extends State<BookScreen> {
       builder: (context, _) => ExploreTarget(
         label: 'Trang ${_page.number}',
         spoken: '${_pageIntro()} Chạm hai lần để nghe.',
+        sinks: false,
         onActivate: () => unawaited(_read()),
         builder: (context, focused) => FocusFrame(
           focused: focused,
@@ -471,13 +434,14 @@ class _BookScreenState extends State<BookScreen> {
                     height: 1.35,
                     letterSpacing: -0.3,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.mute,
+                    color: AppTheme.soft,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Expanded(
                   child: ReadingText(
                     sentences: splitSentences(_page.text),
+                    progress: widget.services.progress,
                     active: _c.readingId == BookScreen.readingId ? _c.sentenceIndex : -1,
                   ),
                 ),
@@ -498,12 +462,16 @@ class _NavTile extends StatelessWidget {
     required this.onActivate,
     this.main = false,
     this.enabled = true,
+    this.playing,
   });
 
   final String label;
   final IconData icon;
   final bool main;
   final bool enabled;
+
+  /// Đang đọc thì nút giữa thành con mắt có ba vạch nhấp nhô.
+  final ReaderController? playing;
   final VoidCallback onActivate;
 
   @override
@@ -519,8 +487,15 @@ class _NavTile extends StatelessWidget {
                 width: 78,
                 height: 78,
                 decoration: const ShapeDecoration(color: AppTheme.paper, shape: CircleBorder()),
-                padding: const EdgeInsets.only(left: 5),
-                child: Icon(icon, size: 38, color: AppTheme.ink),
+                child: ListenableBuilder(
+                  listenable: playing!,
+                  builder: (_, _) => playing!.status == ReaderStatus.speaking
+                      ? const Center(child: VoiceEye(active: true, size: 46))
+                      : Padding(
+                          padding: const EdgeInsets.only(left: 5),
+                          child: Icon(icon, size: 38, color: AppTheme.ink),
+                        ),
+                ),
               ),
             )
           : Icon(icon, size: 42, color: enabled ? AppTheme.paper : const Color(0xFF77777D)),

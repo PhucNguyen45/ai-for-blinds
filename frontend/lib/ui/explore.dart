@@ -46,6 +46,9 @@ class ExploreScopeState extends State<ExploreScope> {
   /// Nút đang được chọn (đã nghe tên, chờ chạm lần hai).
   final ValueNotifier<ExploreTargetState?> focused = ValueNotifier(null);
 
+  /// Nút đang bị ngón tay đè, để nút lún xuống như nút thật (chỉ để nhìn).
+  final ValueNotifier<ExploreTargetState?> pressed = ValueNotifier(null);
+
   ExploreTargetState? _lastTap;
   Duration? _lastTapTime;
   int? _pointer;
@@ -64,6 +67,7 @@ class ExploreScopeState extends State<ExploreScope> {
   @override
   void dispose() {
     focused.dispose();
+    pressed.dispose();
     super.dispose();
   }
 
@@ -72,6 +76,7 @@ class ExploreScopeState extends State<ExploreScope> {
   void _unregister(ExploreTargetState t) {
     _targets.remove(t);
     if (identical(focused.value, t)) focused.value = null;
+    if (identical(pressed.value, t)) pressed.value = null;
     if (identical(_lastTap, t)) _lastTap = null;
   }
 
@@ -87,6 +92,7 @@ class ExploreScopeState extends State<ExploreScope> {
     _lastTap = null;
     _lastTapTime = null;
     _pointer = null;
+    pressed.value = null;
   }
 
   /// Nút nhỏ nhất chứa điểm chạm (nút lồng trong vùng lớn thì ưu tiên nút).
@@ -109,6 +115,7 @@ class ExploreScopeState extends State<ExploreScope> {
     if (!_enabled || _pointer != null) return;
     _pointer = e.pointer;
     final t = _hit(e.position);
+    pressed.value = t;
     if (t == null) return;
     final last = _lastTapTime;
     if (identical(t, _lastTap) && last != null && e.timeStamp - last <= widget.doubleTapWindow) {
@@ -129,12 +136,15 @@ class ExploreScopeState extends State<ExploreScope> {
       // Rê tới nút mới: nghe tên; chạm hai lần sau đó mới dùng.
       _lastTap = null;
       _lastTapTime = null;
+      pressed.value = t;
       _focus(t);
     }
   }
 
   void _up(PointerEvent e) {
-    if (e.pointer == _pointer) _pointer = null;
+    if (e.pointer != _pointer) return;
+    _pointer = null;
+    pressed.value = null;
   }
 
   void _focus(ExploreTargetState t) {
@@ -181,6 +191,7 @@ class ExploreTarget extends StatefulWidget {
     required this.builder,
     this.spoken,
     this.hint,
+    this.sinks = true,
   });
 
   /// Nhãn ngắn cho TalkBack (yêu cầu UI-20).
@@ -192,6 +203,9 @@ class ExploreTarget extends StatefulWidget {
   /// Gợi ý TalkBack đọc sau nhãn.
   final String? hint;
   final VoidCallback onActivate;
+
+  /// Lún nhẹ khi bị đè. Tắt cho vùng lớn (khung camera, vùng đọc chữ).
+  final bool sinks;
   final Widget Function(BuildContext context, bool focused) builder;
 
   @override
@@ -234,6 +248,21 @@ class ExploreTargetState extends State<ExploreTarget> {
             valueListenable: scope.focused,
             builder: (context, f, _) => widget.builder(context, identical(f, this)),
           );
+    if (scope != null && widget.sinks && !MediaQuery.disableAnimationsOf(context)) {
+      child = ValueListenableBuilder<ExploreTargetState?>(
+        valueListenable: scope.pressed,
+        builder: (_, p, child) {
+          final down = identical(p, this);
+          return AnimatedScale(
+            scale: down ? 0.955 : 1,
+            duration: Duration(milliseconds: down ? 90 : 340),
+            curve: down ? Curves.easeOut : Curves.easeOutBack,
+            child: child,
+          );
+        },
+        child: child,
+      );
+    }
     // Không có lớp thao tác hoặc TalkBack đang bật: nút thường, chạm (TalkBack: chạm hai lần) là dùng.
     if (scope == null || talkBack) {
       child = GestureDetector(behavior: HitTestBehavior.opaque, onTap: widget.onActivate, child: child);

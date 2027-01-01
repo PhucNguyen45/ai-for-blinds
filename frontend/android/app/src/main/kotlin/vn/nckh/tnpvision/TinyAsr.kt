@@ -11,6 +11,7 @@ import android.util.Log
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.concurrent.thread
+import kotlin.math.log10
 
 /**
  * Nhận giọng nói tiếng Việt ngay trên máy (tinyasr), không cần mạng, âm thanh không rời điện thoại.
@@ -108,6 +109,7 @@ object TinyAsr {
     class LuotNghe(
         private val context: Context,
         private val tamThoi: (String) -> Unit,
+        private val doTo: (Double) -> Unit,
         private val xong: (String) -> Unit,
         private val loi: (String) -> Unit,
     ) {
@@ -127,6 +129,14 @@ object TinyAsr {
         /** Bỏ hẳn, không trả gì. */
         fun huyBo() {
             huy = true
+        }
+
+        /** Độ to của một đoạn thu: -50 dB (phòng yên) là 0, -12 dB (nói to sát máy) là 1. */
+        private fun doToCua(dem: ShortArray, n: Int): Double {
+            var tong = 0.0
+            for (i in 0 until n) tong += dem[i].toDouble() * dem[i]
+            val db = 10 * log10(tong / n / (32768.0 * 32768.0) + 1e-10)
+            return ((db + 50) / 38).coerceIn(0.0, 1.0)
         }
 
         private fun tra(viec: () -> Unit) {
@@ -161,6 +171,8 @@ object TinyAsr {
                     val n = mic.read(dem, 0, dem.size)
                     if (n < 0) return tra { loi("OTHER") }
                     if (n == 0) break
+                    val to = doToCua(dem, n)
+                    tra { doTo(to) }
                     when (them(luot, dem, n)) {
                         1 -> chu(luot).let { c -> tra { tamThoi(c) } }
                         2 -> het = true

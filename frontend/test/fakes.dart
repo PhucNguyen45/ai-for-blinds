@@ -248,6 +248,10 @@ class FakeSpeechInput implements SpeechInput {
   int stops = 0;
   int cancels = 0;
   final partialCtl = StreamController<String>.broadcast();
+  final levelCtl = StreamController<double>.broadcast();
+
+  @override
+  Stream<double> get levels => levelCtl.stream;
 
   /// Khi đặt, listen() chờ tới khi stop()/cancel() (giả lập đang nghe).
   Completer<SttResult>? gate;

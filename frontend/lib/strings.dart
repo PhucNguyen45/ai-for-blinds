@@ -94,6 +94,13 @@ class S {
   static const captionIdle = 'Chạm một lần để nghe, chạm hai lần để dùng';
   static const stateSending = 'Đang đọc trang…';
   static const stateSpeaking = 'Đang nói';
+  static const stopHint = 'Bấm nút âm lượng để dừng đọc';
+
+  // Viên trạng thái khi đang ngắm (chỉ hiện chữ; lời nhắc đọc ra ở mục hướng dẫn căn chỉnh)
+  static const stateReady = 'Sẵn sàng chụp';
+  static const stateDark = 'Tối quá';
+  static const stateBlurry = 'Giữ yên máy';
+  static const stateTilted = 'Máy đang nghiêng';
   static const stateAsking = 'Đang hỏi…';
   static const stateError = 'Có lỗi';
 

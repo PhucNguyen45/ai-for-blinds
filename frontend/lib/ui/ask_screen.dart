@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoIcons;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
@@ -10,6 +10,7 @@ import '../services/earcons.dart';
 import '../services/settings_store.dart';
 import '../services/speech_input.dart';
 import '../strings.dart';
+import 'effects.dart';
 import 'explore.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -51,6 +52,10 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
   String _partial = '';
   StreamSubscription<String>? _partialSub;
   StreamSubscription<String>? _volumeSub;
+  StreamSubscription<double>? _levelSub;
+
+  /// Độ to của giọng người dùng, cho quả cầu phồng lên theo.
+  final ValueNotifier<double> _level = ValueNotifier(0);
 
   AppServices get _s => widget.services;
   ReaderController get _c => _s.controller;
@@ -71,6 +76,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
       _partialSub = _stt.partials.listen((t) {
         if (_listening && mounted) setState(() => _partial = t);
       });
+      _levelSub = _stt.levels.listen((v) => _level.value = v);
       _volumeSub = _s.bridge.volumeKeys.listen((_) => _toggle());
     }
     await _c.announce(ok ? S.askOpen : S.askOpenNoStt);
@@ -87,7 +93,9 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_partialSub?.cancel());
     unawaited(_volumeSub?.cancel()); // không await: lời gọi sang Android
+    unawaited(_levelSub?.cancel());
     if (_listening) unawaited(_stt.cancel());
+    _level.dispose();
     super.dispose();
   }
 
@@ -147,6 +155,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
     dung.cancel();
     huy.cancel();
     if (!mounted) return;
+    _level.value = 0;
     setState(() => _listening = false);
     switch (r) {
       case SttText(:final text) when isFiller(text):
@@ -210,7 +219,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
         child: ListenableBuilder(
           listenable: _c,
           builder: (context, _) => ChildScreen(
-            background: AmbientBackground(image: _c.lastImage),
+            background: AmbientBackground(image: _c.lastImage, alive: _listening || _c.status == ReaderStatus.speaking),
             overlay: EdgeGlow(active: _listening || _c.pendingQuestion != null),
             children: [
               ScreenHeader(
@@ -291,6 +300,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
     return ExploreTarget(
       label: S.answerLabel,
       spoken: spoken,
+      sinks: false,
       onActivate: _c.repeatAnswer,
       builder: (context, focused) => FocusFrame(
         focused: focused,
@@ -302,24 +312,29 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
     );
   }
 
-  /// Con mắt lớn và một dòng chữ ở giữa (đang nghe, hoặc chưa hỏi gì).
-  Widget _centered({required bool active, required String text, required TextStyle style}) => Center(
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          VoiceEye(active: active, size: active ? 132 : 84, color: AppTheme.paper),
-          const SizedBox(height: 22),
-          Text(text, textAlign: TextAlign.center, style: style),
-        ],
-      ),
-    ),
+  /// Quả cầu giọng nói và một dòng chữ ở giữa (đang nghe, hoặc chưa hỏi gì).
+  Widget _centered({required bool active, required String text, required TextStyle style}) => LayoutBuilder(
+    builder: (context, box) {
+      final size = (box.maxHeight * (active ? 0.56 : 0.46)).clamp(96.0, active ? 290.0 : 220.0);
+      return Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              VoiceOrb(active: active, size: size, level: _level),
+              SizedBox(height: active ? 10 : 2),
+              Text(text, textAlign: TextAlign.center, style: style),
+            ],
+          ),
+        ),
+      );
+    },
   );
 
   Widget _listeningBody() => _centered(
     active: true,
     text: _partial.isEmpty ? S.listeningShown : _partial,
-    style: AppTheme.largeTitle.copyWith(fontSize: 28, height: 1.3, fontWeight: FontWeight.w600),
+    style: AppTheme.largeTitle.copyWith(fontSize: 29, height: 1.28, fontWeight: FontWeight.w700),
   );
 
   Widget _answerBody(bool noStt) {
@@ -348,7 +363,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
                 margin: const EdgeInsets.only(left: 48, bottom: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 decoration: ShapeDecoration(
-                  color: const Color(0xFF3A3A3D),
+                  color: const Color(0x29FFFFFF),
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
                 ),
                 child: Text(
@@ -363,13 +378,9 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
         Expanded(
           flex: 2,
           child: pending != null
-              ? const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CupertinoActivityIndicator(radius: 13, color: AppTheme.paper),
-                    SizedBox(width: 12),
-                    Text(S.stateAsking, style: TextStyle(fontSize: 20, letterSpacing: -0.3, color: AppTheme.paper)),
-                  ],
+              ? Semantics(
+                  label: S.stateAsking,
+                  child: const SingleChildScrollView(child: ThinkingLines()),
                 )
               : failed
               ? SingleChildScrollView(
@@ -380,6 +391,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver imple
                 )
               : ReadingText(
                   sentences: splitSentences(turns.last.answer),
+                  progress: _s.progress,
                   active: _c.readingId == ReaderController.answerId ? _c.sentenceIndex : -1,
                 ),
         ),

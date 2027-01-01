@@ -22,6 +22,9 @@ class TtsSpeaker implements Speaker {
   final FlutterTts _tts = FlutterTts();
   static const vi = 'vi-VN';
 
+  /// Giọng đọc của máy báo đã đọc tới chữ thứ mấy (Android 8 trở lên, tuỳ giọng), để tô chữ chạy theo lời.
+  void Function(String text, int end)? onProgress;
+
   /// Câu nói mới nhất. Mỗi lệnh sang Android đều phải chờ; câu cũ thấy mình không còn mới nhất thì thôi,
   /// để không nói đè câu mới và không tự nói tiếp sau khi người dùng đã bảo dừng.
   int _token = 0;
@@ -31,6 +34,7 @@ class TtsSpeaker implements Speaker {
     await _tts.awaitSpeakCompletion(true);
     // Giọng đọc lỗi giữa chừng thì plugin không báo xong câu: gọi stop() để luồng đọc không bị treo.
     _tts.setErrorHandler((_) => unawaited(_tts.stop()));
+    _tts.setProgressHandler((text, start, end, word) => onProgress?.call(text, end));
     final available = await _tts.isLanguageAvailable(vi);
     final ok = available == true || available == 1;
     if (ok) await _tts.setLanguage(vi);
@@ -78,10 +82,22 @@ class Caption {
 /// Bọc một [Speaker] để mọi câu nói đều hiện lên phụ đề (người nhìn kém,
 /// giáo viên đứng cạnh, hội đồng xem demo đều đọc được app đang nói gì).
 class CaptionedSpeaker implements Speaker {
-  CaptionedSpeaker(this.inner);
+  CaptionedSpeaker(this.inner) {
+    if (inner case final TtsSpeaker tts) tts.onProgress = reached;
+  }
 
   final Speaker inner;
   final ValueNotifier<Caption> caption = ValueNotifier(Caption.empty);
+
+  /// Đã đọc tới chữ thứ mấy của câu trong [caption]; -1 khi giọng đọc của máy không báo.
+  final ValueNotifier<int> progress = ValueNotifier(-1);
+
+  /// Giọng đọc báo đã đọc [text] tới vị trí [end]. Báo muộn của câu cũ thì bỏ qua.
+  void reached(String text, int end) {
+    final c = caption.value;
+    if (c.speaking && c.text == text) progress.value = end.clamp(0, text.length);
+  }
+
   int _token = 0;
 
   @override
@@ -95,6 +111,8 @@ class CaptionedSpeaker implements Speaker {
 
   Future<void> _run(String text, Future<void> Function() say) async {
     final token = ++_token;
+    // Giọng này từng báo tiến độ thì bắt đầu từ 0; chưa từng báo thì giữ -1 (tô cả câu).
+    if (progress.value >= 0) progress.value = 0;
     caption.value = Caption(text, speaking: true);
     try {
       await say();

@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var recognizer: SpeechRecognizer? = null
     private var sttPending: MethodChannel.Result? = null
     private var sttPartials: EventChannel.EventSink? = null
+    private var sttLevels: EventChannel.EventSink? = null
     private var waitingMic: MethodChannel.Result? = null
     private var waitingLang = "vi-VN"
     private var waitingTrenMay = false
@@ -78,6 +79,19 @@ class MainActivity : FlutterActivity() {
 
                 override fun onCancel(arguments: Any?) {
                     sttPartials = null
+                }
+            },
+        )
+
+        // Độ to của giọng nói, 0 tới 1, chỉ để vẽ quả cầu trên màn hình Hỏi.
+        EventChannel(messenger, "vn.nckh.tnpvision/stt_level").setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    sttLevels = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    sttLevels = null
                 }
             },
         )
@@ -167,6 +181,7 @@ class MainActivity : FlutterActivity() {
         luotNghe = TinyAsr.LuotNghe(
             applicationContext,
             tamThoi = { sttPartials?.success(it) },
+            doTo = { sttLevels?.success(it) },
             xong = { text ->
                 luotNghe = null
                 finishStt { it.success(text) }
@@ -200,7 +215,10 @@ class MainActivity : FlutterActivity() {
 
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+            // Google báo khoảng -2 (im lặng) tới 10 (nói to).
+            override fun onRmsChanged(rmsdB: Float) {
+                sttLevels?.success(((rmsdB + 2) / 12).coerceIn(0f, 1f).toDouble())
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}

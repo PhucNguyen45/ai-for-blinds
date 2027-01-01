@@ -8,7 +8,7 @@ App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằ
 |---|---|---|---|---|---|
 | ![](docs/anh-giao-dien/1-man-hinh-chinh.png) | ![](docs/anh-giao-dien/3-dang-doc-trang.png) | ![](docs/anh-giao-dien/4-ket-qua.png) | ![](docs/anh-giao-dien/5-hoi.png) | ![](docs/anh-giao-dien/7-doc-sach.png) | ![](docs/anh-giao-dien/8-cai-dat.png) |
 
-Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (01/01/2027, bản 1.2.0, chế độ demo, hình camera là trang sách vẽ sẵn). Đổi giao diện thì chạy lại lệnh này.
+Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (01/01/2027, bản 1.2.0; trang sách là hình vẽ, câu trả lời viết sẵn, không phải kết quả của mô hình). Đổi giao diện thì chạy lại lệnh này. Quay video chuyển động (không tiếng, cần ffmpeg): `QUAY_VIDEO=ra.mp4 flutter test tool/chup_anh_giao_dien.dart`.
 
 ## Chạy thử nhanh nhất (không cần điện thoại, không cần máy chủ)
 
@@ -91,7 +91,9 @@ lib/
     platform_bridge.dart    nút âm lượng, mở cài đặt giọng đọc (nối sang MainActivity.kt)
   ui/
     explore.dart            lớp thao tác chạm nghe / chạm hai lần / rê ngón; tự tắt khi bật TalkBack
-    widgets.dart            nút màu, nút góc, hàng, Quay lại, phụ đề, đoạn đọc tô vàng, khung góc
+    widgets.dart            tấm kính, nút góc, hàng, Quay lại, phụ đề, lời đọc chạy chữ theo giọng, khung góc
+    effects.dart            lớp chỉ để nhìn: nền theo màu trang sách, quả cầu giọng nói, vệt quét, màn mở đầu
+    book_cover.dart         bìa sách vẽ bằng mã theo môn học
     home_screen.dart        màn hình chính (camera tràn màn hình, kết quả trong vùng chụp)
     ask_screen.dart         Hỏi
     library_screen.dart     Thư viện, đọc sách

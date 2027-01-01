@@ -20,8 +20,20 @@ class AppTheme {
   static const line = Color(0xFF38383A);
   static const paper = Color(0xFFFFFFFF); // chữ chính
   static const mute = Color(0xFFBDBDC4); // chữ phụ
+  static const soft = Color(0xFFDADADF); // chữ phụ nằm trên kính hoặc trên nền có màu
   static const guide = Color(0xFFFFD60A); // màu nhấn duy nhất
   static const danger = Color(0xFFFF7A70);
+
+  /// Dải màu của quầng sáng, chỉ dùng khi app đang nghe hoặc đang đọc trang.
+  static const glow = [
+    Color(0xFFFFD60A),
+    Color(0xFFFF7A45),
+    Color(0xFFFF4F9A),
+    Color(0xFF9A6BFF),
+    Color(0xFF4DA3FF),
+    Color(0xFF5BE3C2),
+    Color(0xFFFFD60A),
+  ];
 
   // Tên cũ, giữ cho mã đang dùng.
   static const background = ink;
@@ -68,8 +80,9 @@ class AppTheme {
       textTheme: base.textTheme
           .apply(bodyColor: paper, displayColor: paper, fontFamily: font)
           .copyWith(
-            bodyLarge: const TextStyle(fontFamily: font, fontSize: 20, height: 1.4, color: paper),
-            bodyMedium: const TextStyle(fontFamily: font, fontSize: 18, height: 1.4, color: paper),
+            bodyLarge: const TextStyle(fontFamily: font, fontSize: 20, height: 1.4, letterSpacing: -0.2, color: paper),
+            bodyMedium: const TextStyle(fontFamily: font, fontSize: 18, height: 1.4, letterSpacing: -0.2, color: paper),
+            bodySmall: const TextStyle(fontFamily: font, fontSize: 15, height: 1.4, letterSpacing: -0.1, color: mute),
             labelLarge: const TextStyle(fontFamily: font, fontSize: 18, fontWeight: FontWeight.w600),
           ),
       inputDecorationTheme: InputDecorationTheme(
@@ -83,9 +96,10 @@ class AppTheme {
           borderSide: const BorderSide(color: guide, width: 2),
         ),
       ),
-      sliderTheme: const SliderThemeData(
+      sliderTheme: SliderThemeData(
         trackHeight: 6,
-        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 15),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 15),
         activeTrackColor: guide,
         thumbColor: paper,
         inactiveTrackColor: line,

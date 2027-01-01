@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../services/speech.dart';
 import '../strings.dart';
+import 'effects.dart';
 import 'explore.dart';
 import 'theme.dart';
 
@@ -39,22 +40,41 @@ class FocusFrame extends StatelessWidget {
 }
 
 /// Mặt kính mờ viền sáng mảnh. [blur] chỉ cần khi nằm trên ảnh hoặc hình camera.
+///
+/// Lớp phủ đen 74% giữ chữ trắng trên kính luôn đạt tương phản 7:1, kể cả khi sau kính là trang giấy trắng.
 class Glass extends StatelessWidget {
-  const Glass({super.key, required this.child, this.radius = AppTheme.radius, this.blur = false});
+  const Glass({super.key, required this.child, this.radius = AppTheme.radius, this.blur = false, this.onDark = false});
 
   final Widget child;
   final double radius;
   final bool blur;
 
+  /// Phía sau đã là nền tối: kính sáng hơn nền một chút thay vì tối đi.
+  final bool onDark;
+
+  /// Mờ rồi tăng độ rực màu, như kính của iOS: màu phía sau vẫn thấm qua.
+  static final _filter = ui.ImageFilter.compose(
+    outer: const ColorFilter.matrix(<double>[
+      1.55, -0.50, -0.05, 0, 0, //
+      -0.15, 1.20, -0.05, 0, 0, //
+      -0.15, -0.50, 1.65, 0, 0, //
+      0, 0, 0, 1, 0,
+    ]),
+    inner: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22, tileMode: TileMode.clamp),
+  );
+
   @override
   Widget build(BuildContext context) {
     final body = CustomPaint(
       foregroundPainter: _RimPainter(radius),
-      child: ColoredBox(color: blur ? AppTheme.surface.withValues(alpha: 0.72) : AppTheme.surface, child: child),
+      child: ColoredBox(
+        color: onDark ? const Color(0x1FFFFFFF) : (blur ? const Color(0xBD000000) : AppTheme.surface),
+        child: child,
+      ),
     );
     return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(radius),
-      child: blur ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: body) : body,
+      child: blur && !onDark ? BackdropFilter.grouped(filter: _filter, child: body) : body,
     );
   }
 }
@@ -137,7 +157,7 @@ class _EyePainter extends CustomPainter {
 
 /// Con mắt có ba vạch nhấp nhô khi [active] (app đang nói, đang nghe, đang đọc trang).
 /// Máy tắt hiệu ứng chuyển động thì đứng yên.
-class VoiceEye extends StatefulWidget {
+class VoiceEye extends StatelessWidget {
   const VoiceEye({super.key, required this.active, required this.size, this.color = AppTheme.ink});
 
   final bool active;
@@ -145,164 +165,42 @@ class VoiceEye extends StatefulWidget {
   final Color color;
 
   @override
-  State<VoiceEye> createState() => _VoiceEyeState();
-}
-
-class _VoiceEyeState extends State<VoiceEye> with SingleTickerProviderStateMixin {
-  late final AnimationController _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(VoiceEye old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final run = widget.active && !MediaQuery.disableAnimationsOf(context);
-    if (run && !_t.isAnimating) {
-      _t.repeat();
-    } else if (!run && _t.isAnimating) {
-      _t.reset();
-    }
-  }
-
-  @override
-  void dispose() {
-    _t.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _t,
-    builder: (_, _) => EyeMark(
-      size: widget.size,
-      color: widget.color,
-      levels: [
-        for (var i = 0; i < 3; i++)
-          _t.isAnimating ? 0.5 - 0.5 * math.cos(2 * math.pi * (_t.value * (i == 1 ? 2 : 1) + i * 0.3)) : 0,
-      ],
+  Widget build(BuildContext context) => LoopBuilder(
+    active: active,
+    duration: const Duration(milliseconds: 1400),
+    builder: (context, t) => AnimatedBuilder(
+      animation: t,
+      builder: (_, _) => EyeMark(
+        size: size,
+        color: color,
+        levels: [
+          for (var i = 0; i < 3; i++)
+            active && !MediaQuery.disableAnimationsOf(context)
+                ? 0.5 - 0.5 * math.cos(2 * math.pi * (t.value * (i == 1 ? 2 : 1) + i * 0.3))
+                : 0,
+        ],
+      ),
     ),
   );
 }
 
-/// Ảnh trang sách phóng mờ làm nền, như màn hình đang phát của trình nghe nhạc. Không có ảnh thì nền đen.
-class AmbientBackground extends StatelessWidget {
-  const AmbientBackground({super.key, this.image, this.color});
-
-  final Uint8List? image;
-
-  /// Dùng thay ảnh (màn hình đọc sách lấy màu bìa).
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = image, c = color;
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const ColoredBox(color: AppTheme.ink),
-          if (b != null)
-            ClipRect(
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
-                child: Image.memory(
-                  b,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  cacheWidth: 120,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            )
-          else if (c != null)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(center: const Alignment(-0.5, -1.1), radius: 1.5, colors: [c, AppTheme.ink]),
-              ),
-            ),
-          // Trang giấy trắng tinh vẫn phải tối đủ để chữ trắng đọc rõ.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xB8000000), Color(0xE0000000)],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Quầng sáng nhiều màu chạy quanh mép màn hình khi app đang nghe hoặc đang đọc trang.
 /// Máy tắt hiệu ứng chuyển động thì quầng sáng đứng yên.
-class EdgeGlow extends StatefulWidget {
+class EdgeGlow extends StatelessWidget {
   const EdgeGlow({super.key, required this.active});
   final bool active;
 
   @override
-  State<EdgeGlow> createState() => _EdgeGlowState();
-}
-
-class _EdgeGlowState extends State<EdgeGlow> with SingleTickerProviderStateMixin {
-  late final AnimationController _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = AnimationController(vsync: this, duration: const Duration(seconds: 4));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(EdgeGlow old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final run = widget.active && !MediaQuery.disableAnimationsOf(context);
-    if (run && !_t.isAnimating) {
-      _t.repeat();
-    } else if (!run && _t.isAnimating) {
-      _t.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _t.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => IgnorePointer(
     child: AnimatedOpacity(
-      opacity: widget.active ? 1 : 0,
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
+      opacity: active ? 1 : 0,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 450),
       child: RepaintBoundary(
-        child: CustomPaint(painter: _GlowPainter(_t), size: Size.infinite),
+        child: LoopBuilder(
+          active: active,
+          duration: const Duration(seconds: 4),
+          builder: (_, t) => CustomPaint(painter: _GlowPainter(t), size: Size.infinite),
+        ),
       ),
     ),
   );
@@ -312,56 +210,98 @@ class _GlowPainter extends CustomPainter {
   _GlowPainter(this.t) : super(repaint: t);
   final Animation<double> t;
 
-  static const _colors = [
-    Color(0xFFFFD60A),
-    Color(0xFFFF7A45),
-    Color(0xFFFF4F9A),
-    Color(0xFF9A6BFF),
-    Color(0xFF4DA3FF),
-    Color(0xFF5BE3C2),
-    Color(0xFFFFD60A),
-  ];
+  /// Viền mờ trắng vẽ sẵn một lần ở cỡ nhỏ. Mỗi khung hình chỉ xoay màu rồi cắt theo viền này,
+  /// không phải làm mờ lại cả màn hình: máy yếu vẫn chạy mượt.
+  static ui.Image? _mask;
+  static Size? _maskSize;
+  static const _scale = 0.25;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(r, const Radius.circular(44));
-    final shader = SweepGradient(colors: _colors, transform: GradientRotation(2 * math.pi * t.value)).createShader(r);
+  static ui.Image _maskFor(Size size) {
+    final old = _mask;
+    if (old != null && _maskSize == size) return old;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec)..scale(_scale);
+    final shape = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(46));
     void ring(double width, double blur, double alpha) => canvas.drawRRect(
       shape,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width
         ..color = Colors.white.withValues(alpha: alpha)
-        ..shader = shader
-        ..maskFilter = blur == 0 ? null : MaskFilter.blur(BlurStyle.normal, blur),
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
     );
-    ring(34, 22, 0.75);
-    ring(12, 6, 0.9);
-    ring(5, 0, 1);
+    ring(30, 24, 0.7);
+    ring(12, 7, 0.9);
+    final pic = rec.endRecording();
+    final img = pic.toImageSync((size.width * _scale).ceil(), (size.height * _scale).ceil());
+    pic.dispose();
+    old?.dispose();
+    _mask = img;
+    _maskSize = size;
+    return img;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final r = Offset.zero & size;
+    final color = Paint()
+      ..shader = SweepGradient(
+        colors: AppTheme.glow,
+        transform: GradientRotation(2 * math.pi * t.value),
+      ).createShader(r);
+    final mask = _maskFor(size);
+    canvas
+      ..saveLayer(r, Paint())
+      ..drawRect(r, color)
+      ..drawImageRect(
+        mask,
+        Offset.zero & Size(mask.width.toDouble(), mask.height.toDouble()),
+        r,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..filterQuality = FilterQuality.medium,
+      )
+      ..restore()
+      ..drawRRect(
+        RRect.fromRectAndRadius(r.deflate(1), const Radius.circular(44)),
+        color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5,
+      );
   }
 
   @override
   bool shouldRepaint(_GlowPainter old) => old.t != t;
 }
 
-/// Thanh nổi ở mép dưới màn hình chính: một viên kính chứa ba nút.
+/// Tấm kính nổi ở mép dưới màn hình chính: lời app đang nói ở trên, ba nút ở dưới.
 class GlassBar extends StatelessWidget {
-  const GlassBar({super.key, required this.children});
+  const GlassBar({super.key, required this.children, this.header, this.onDark = false});
   final List<Widget> children;
+  final Widget? header;
+  final bool onDark;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: AppTheme.tileHeight,
-    child: Glass(
-      radius: 38,
-      blur: true,
-      child: Padding(
-        padding: const EdgeInsets.all(5),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (final c in children) Expanded(child: c)],
-        ),
+  Widget build(BuildContext context) => Glass(
+    radius: 40,
+    blur: true,
+    onDark: onDark,
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?header,
+          SizedBox(
+            height: 88,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final c in children) Expanded(child: c)],
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -394,9 +334,9 @@ class BarItem extends StatelessWidget {
       builder: (context, focused) => AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
         decoration: ShapeDecoration(
-          color: focused ? const Color(0xFF3A3A3D) : Colors.transparent,
+          color: focused ? const Color(0x33FFFFFF) : Colors.transparent,
           shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(33),
+            borderRadius: BorderRadius.circular(34),
             side: BorderSide(color: focused ? AppTheme.paper : Colors.transparent, width: 3),
           ),
         ),
@@ -431,6 +371,7 @@ class CornerButton extends StatelessWidget {
     required this.icon,
     required this.alignment,
     required this.onActivate,
+    this.onDark = false,
   });
 
   final String label;
@@ -438,6 +379,7 @@ class CornerButton extends StatelessWidget {
   final IconData icon;
   final Alignment alignment;
   final VoidCallback onActivate;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) => ExploreTarget(
@@ -453,7 +395,12 @@ class CornerButton extends StatelessWidget {
           radius: 27,
           child: SizedBox.square(
             dimension: 54,
-            child: Glass(radius: 27, blur: true, child: Icon(icon, size: 26, color: AppTheme.paper)),
+            child: Glass(
+              radius: 27,
+              blur: true,
+              onDark: onDark,
+              child: Icon(icon, size: 26, color: AppTheme.paper),
+            ),
           ),
         ),
       ),
@@ -463,9 +410,14 @@ class CornerButton extends StatelessWidget {
 
 /// Viên đen giữa mép trên, như Dynamic Island: con mắt và một từ cho biết app đang làm gì.
 class StatusIsland extends StatelessWidget {
-  const StatusIsland({super.key, required this.text, required this.active});
+  const StatusIsland({super.key, required this.text, required this.active, bool? lit}) : lit = lit ?? active;
   final String text;
+
+  /// Ba vạch nhấp nhô.
   final bool active;
+
+  /// Con mắt sáng vàng (đang nói, đang đọc trang, hoặc ngắm đã đẹp).
+  final bool lit;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -473,12 +425,13 @@ class StatusIsland extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
     decoration: const ShapeDecoration(color: AppTheme.ink, shape: StadiumBorder()),
     child: AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
+      alignment: Alignment.centerLeft,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          VoiceEye(active: active, size: 27, color: active ? AppTheme.guide : AppTheme.paper),
+          VoiceEye(active: active, size: 27, color: lit ? AppTheme.guide : AppTheme.paper),
           const SizedBox(width: 9),
           Flexible(
             child: FittedBox(
@@ -669,6 +622,7 @@ class BackBar extends StatelessWidget {
         height: height - FocusFrame.gap * 2,
         child: const Glass(
           radius: 37,
+          onDark: true,
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -764,44 +718,82 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-/// Phụ đề: luôn hiện câu app đang nói (học theo Envision), chữ nổi thẳng trên nền tối.
+/// Đoạn của câu dài vừa với ba dòng phụ đề, chứa chữ đang đọc ([at] là vị trí chữ, 0 khi chưa biết).
+/// Không biết đang đọc tới đâu thì trả về đoạn đầu kèm dấu "…".
+String captionWindow(String text, int at, {int max = 84}) {
+  if (text.length <= max + 12) return text;
+  final parts = <String>[];
+  var line = '';
+  for (final w in text.split(' ')) {
+    if (line.isNotEmpty && line.length + w.length + 1 > max) {
+      parts.add(line);
+      line = w;
+    } else {
+      line = line.isEmpty ? w : '$line $w';
+    }
+  }
+  parts.add(line);
+  var end = 0;
+  for (final (i, p) in parts.indexed) {
+    end += p.length + 1;
+    if (at < end) return i == parts.length - 1 ? p : '$p…';
+  }
+  return parts.last;
+}
+
+/// Phụ đề: luôn hiện câu app đang nói (học theo Envision), nằm trong tấm kính ở mép dưới.
+/// Câu dài thì chạy theo giọng đọc ([progress]). Chiều cao cố định: câu dài hay ngắn thì các nút cũng không xê dịch.
 class CaptionLine extends StatelessWidget {
-  const CaptionLine({super.key, required this.caption});
+  const CaptionLine({super.key, required this.caption, this.progress, this.instead});
   final ValueListenable<Caption> caption;
+  final ValueListenable<int>? progress;
+
+  /// Câu thay thế khi lời đang nói đã hiện to ở giữa màn hình (null: cứ hiện phụ đề).
+  final String? Function(Caption c)? instead;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Caption>(
-    valueListenable: caption,
-    builder: (context, c, _) => Container(
-      constraints: const BoxConstraints(minHeight: 54),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Text(
-        c.text.isEmpty ? S.captionIdle : c.text,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 17,
-          height: 1.35,
-          letterSpacing: -0.2,
-          fontWeight: FontWeight.w500,
-          color: c.speaking ? AppTheme.paper : AppTheme.mute,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([caption, progress]),
+    builder: (context, _) {
+      final c = caption.value;
+      final other = instead?.call(c);
+      final text = other ?? (c.text.isEmpty ? S.captionIdle : captionWindow(c.text, progress?.value ?? 0));
+      final scaler = MediaQuery.textScalerOf(context);
+      final lines = scaler.scale(10) > 14 ? 2 : 3; // chữ hệ thống phóng lớn: hai dòng, chừa chỗ cho vùng chụp
+      return Container(
+        height: scaler.scale(17) * 1.32 * lines + 12,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+        child: Text(
+          text,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 17,
+            height: 1.32,
+            letterSpacing: -0.2,
+            fontWeight: FontWeight.w500,
+            color: c.speaking && other == null ? AppTheme.paper : AppTheme.soft,
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
-/// Lời đọc từng câu như lời bài hát: câu đang đọc màu vàng, các câu khác dịu đi, tự cuộn theo giọng đọc.
-/// Không đọc thì mọi câu đều trắng.
+/// Lời đọc từng câu như lời bài hát: chữ đã đọc trong câu hiện tại màu vàng, chữ sắp đọc màu trắng,
+/// các câu khác dịu đi, tự cuộn theo giọng đọc. Không đọc thì mọi câu đều trắng.
+///
+/// [progress]: đã đọc tới chữ thứ mấy của câu hiện tại. Giọng đọc của máy không báo (-1) thì cả câu màu vàng.
 class ReadingText extends StatefulWidget {
-  const ReadingText({super.key, required this.sentences, required this.active, this.fontSize = 26});
+  const ReadingText({super.key, required this.sentences, required this.active, this.progress, this.fontSize = 27});
 
   final List<String> sentences;
 
   /// Câu đang đọc; -1 khi không đọc.
   final int active;
+  final ValueListenable<int>? progress;
   final double fontSize;
 
   @override
@@ -825,6 +817,15 @@ class _ReadingTextState extends State<ReadingText> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
     } else if (!listEquals(widget.sentences, old.sentences) && _scroll.hasClients) {
       _scroll.jumpTo(0);
+    } else if (widget.active < 0 && old.active == widget.sentences.length - 1 && _scroll.hasClients) {
+      // Đọc hết: về lại đầu bài. Dừng giữa chừng thì giữ nguyên chỗ đang đọc.
+      final still = MediaQuery.disableAnimationsOf(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        still
+            ? _scroll.jumpTo(0)
+            : _scroll.animateTo(0, duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
+      });
     }
   }
 
@@ -835,43 +836,79 @@ class _ReadingTextState extends State<ReadingText> {
     Scrollable.ensureVisible(
       c,
       alignment: 0.16,
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
-      curve: Curves.easeOutCubic,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 560),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  Widget _sentence(int i) {
+    final text = widget.sentences[i];
+    final progress = widget.progress;
+    if (i != widget.active || progress == null) return Text(text);
+    return ValueListenableBuilder<int>(
+      valueListenable: progress,
+      builder: (_, at, _) => at < 0 || at >= text.length
+          ? Text(text)
+          : Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: text.substring(0, at)),
+                  TextSpan(
+                    text: text.substring(at),
+                    style: const TextStyle(color: AppTheme.paper),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final reading = widget.active >= 0;
-    // Chữ tan dần ở mép dưới thay vì bị cắt ngang dòng.
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (r) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [0, 0.88, 1],
-        colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-      ).createShader(r),
+    final fade = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 320);
+    // Chữ tan dần ở hai mép thay vì bị cắt ngang dòng (mép trên chỉ tan khi đã cuộn).
+    return AnimatedBuilder(
+      animation: _scroll,
+      builder: (context, child) => ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) {
+          final top = _scroll.hasClients ? (_scroll.offset / 40).clamp(0.0, 1.0) : 0.0;
+          return LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.08, 0.86, 1],
+            colors: [
+              Colors.white.withValues(alpha: 1 - top),
+              Colors.white,
+              Colors.white,
+              const Color(0x00FFFFFF),
+            ],
+          ).createShader(r);
+        },
+        child: child,
+      ),
       child: SingleChildScrollView(
         controller: _scroll,
-        padding: const EdgeInsets.only(bottom: 40),
+        padding: const EdgeInsets.only(bottom: 48),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < widget.sentences.length; i++)
               Padding(
                 key: i == widget.active ? _current : null,
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Text(
-                  widget.sentences[i],
+                padding: const EdgeInsets.only(bottom: 16),
+                child: AnimatedDefaultTextStyle(
+                  duration: fade,
                   style: TextStyle(
                     fontFamily: AppTheme.display,
                     fontSize: widget.fontSize,
-                    height: 1.32,
-                    letterSpacing: -0.3,
-                    fontWeight: FontWeight.w600,
-                    color: !reading ? AppTheme.paper : (i == widget.active ? AppTheme.guide : AppTheme.mute),
+                    height: 1.3,
+                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w700,
+                    color: !reading ? AppTheme.paper : (i == widget.active ? AppTheme.guide : AppTheme.soft),
                   ),
+                  child: _sentence(i),
                 ),
               ),
           ],
@@ -881,61 +918,84 @@ class _ReadingTextState extends State<ReadingText> {
   }
 }
 
-/// Bốn góc mảnh ôm trang sách trong khung camera.
+/// Bốn góc mảnh ôm trang sách trong khung camera. [ready] (máy đủ sáng, đứng yên, nằm ngang):
+/// bốn góc khép lại một chút và chuyển vàng, như khung quét giấy tờ của iPhone.
 class PageBrackets extends StatelessWidget {
-  const PageBrackets({super.key});
+  const PageBrackets({super.key, this.ready = false});
+  final bool ready;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _BracketPainter(), child: const SizedBox.expand());
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: ready ? 1 : 0),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
+    curve: Curves.easeOutBack,
+    builder: (_, v, _) => CustomPaint(painter: _BracketPainter(v), child: const SizedBox.expand()),
+  );
 }
 
 class _BracketPainter extends CustomPainter {
+  const _BracketPainter(this.v);
+  final double v;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final arm = math.min(34.0, size.shortestSide * 0.14);
-    const r = 20.0;
+    final box = (Offset.zero & size).deflate(10 * v);
+    final arm = math.min(30.0, size.shortestSide * 0.13);
+    const r = 24.0;
     final path = Path();
     void corner(Offset o, double dx, double dy) => path
       ..moveTo(o.dx, o.dy + dy * (r + arm))
       ..lineTo(o.dx, o.dy + dy * r)
       ..arcToPoint(Offset(o.dx + dx * r, o.dy), radius: const Radius.circular(r), clockwise: dx * dy > 0)
       ..lineTo(o.dx + dx * (r + arm), o.dy);
-    corner(Offset.zero, 1, 1);
-    corner(Offset(size.width, 0), -1, 1);
-    corner(Offset(0, size.height), 1, -1);
-    corner(Offset(size.width, size.height), -1, -1);
+    corner(box.topLeft, 1, 1);
+    corner(box.topRight, -1, 1);
+    corner(box.bottomLeft, 1, -1);
+    corner(box.bottomRight, -1, -1);
     Paint line(Color c, double w) => Paint()
       ..color = c
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeCap = StrokeCap.round;
-    // Viền tối dưới nét trắng: góc vẫn nổi khi trang sách trắng, sáng.
-    canvas.drawPath(path, line(const Color(0x8C000000), 7));
-    canvas.drawPath(path, line(AppTheme.paper, 3.5));
+    // Viền tối dưới nét sáng: góc vẫn nổi khi trang sách trắng, sáng.
+    canvas.drawPath(path, line(const Color(0x73000000), 7.5));
+    canvas.drawPath(path, line(Color.lerp(AppTheme.paper, AppTheme.guide, v.clamp(0, 1))!, 4));
   }
 
   @override
-  bool shouldRepaint(_BracketPainter old) => false;
+  bool shouldRepaint(_BracketPainter old) => old.v != v;
 }
 
 /// Nút chụp như máy ảnh iPhone, giữa là con mắt của logo (chỉ để nhìn: cả vùng chụp là nút).
 class ShutterRing extends StatelessWidget {
-  const ShutterRing({super.key});
+  const ShutterRing({super.key, this.ready = false, this.pressed = false});
+  final bool ready;
+  final bool pressed;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 88,
-    height: 88,
-    padding: const EdgeInsets.all(4),
-    decoration: ShapeDecoration(
-      color: AppTheme.ink.withValues(alpha: 0.4),
-      shape: const CircleBorder(side: BorderSide(color: AppTheme.paper, width: 4)),
-    ),
-    child: const DecoratedBox(
-      decoration: ShapeDecoration(color: AppTheme.paper, shape: CircleBorder()),
-      child: Center(child: EyeMark(size: 48)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final t = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260);
+    return AnimatedContainer(
+      duration: t,
+      width: 86,
+      height: 86,
+      padding: const EdgeInsets.all(4),
+      decoration: ShapeDecoration(
+        color: AppTheme.ink.withValues(alpha: 0.35),
+        shape: CircleBorder(side: BorderSide(color: ready ? AppTheme.guide : AppTheme.paper, width: 4)),
+      ),
+      child: AnimatedScale(
+        scale: pressed ? 0.88 : 1,
+        duration: t,
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: t,
+          decoration: ShapeDecoration(color: ready ? AppTheme.guide : AppTheme.paper, shape: const CircleBorder()),
+          child: const Center(child: EyeMark(size: 46)),
+        ),
+      ),
+    );
+  }
 }
 
 /// Ảnh nhỏ của trang vừa chụp (cho người hỗ trợ đối chiếu).
@@ -944,6 +1004,8 @@ class PageThumb extends StatelessWidget {
   final Uint8List? bytes;
   final double size;
 
+  static double radiusFor(double size) => size * 0.26;
+
   @override
   Widget build(BuildContext context) {
     const empty = ColoredBox(
@@ -951,7 +1013,7 @@ class PageThumb extends StatelessWidget {
       child: Icon(CupertinoIcons.book_fill, color: AppTheme.mute),
     );
     return ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(size * 0.26),
+      borderRadius: BorderRadius.circular(radiusFor(size)),
       child: SizedBox.square(
         dimension: size,
         child: bytes == null

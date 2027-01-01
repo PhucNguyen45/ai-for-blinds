@@ -48,6 +48,9 @@ class AppServices implements ExploreFeedback {
   /// Câu app đang nói, cho phụ đề.
   ValueListenable<Caption> get caption => speaker.caption;
 
+  /// Đã đọc tới chữ thứ mấy của câu đang nói (-1: giọng đọc của máy không báo).
+  ValueListenable<int> get progress => speaker.progress;
+
   @override
   void onFocus(String spoken) {
     earcons.play(Earcon.focus);

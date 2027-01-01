@@ -45,6 +45,9 @@ abstract class SpeechInput {
 
   /// Chữ nghe được tạm thời trong lúc người dùng đang nói.
   Stream<String> get partials;
+
+  /// Độ to của giọng người dùng trong lúc nghe, 0 (im lặng) tới 1 (nói to); chỉ để vẽ.
+  Stream<double> get levels;
 }
 
 /// Nhận giọng nói tiếng Việt trên Android (MainActivity.kt).
@@ -58,12 +61,20 @@ class AndroidSpeechInput implements SpeechInput {
 
   static const _methods = MethodChannel('vn.nckh.tnpvision/stt');
   static const _partials = EventChannel('vn.nckh.tnpvision/stt_partial');
+  static const _levels = EventChannel('vn.nckh.tnpvision/stt_level');
 
   Stream<String>? _stream;
+  Stream<double>? _levelStream;
 
   @override
   Stream<String> get partials =>
       _stream ??= _partials.receiveBroadcastStream().map((e) => e.toString()).handleError((_) {});
+
+  @override
+  Stream<double> get levels => _levelStream ??= _levels
+      .receiveBroadcastStream()
+      .map((e) => (e as num).toDouble().clamp(0.0, 1.0))
+      .handleError((_) {});
 
   @override
   Future<bool> available() async {

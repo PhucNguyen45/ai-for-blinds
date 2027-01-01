@@ -2,6 +2,7 @@
 // nhãn TalkBack, vùng chạm, tương phản (bộ kiểm tra có sẵn của Flutter), cách thao tác
 // "chạm để nghe, chạm hai lần để dùng", và không tràn chữ khi phóng chữ hoặc màn hình nhỏ.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import 'package:tnp_vision/services/speech.dart';
 import 'package:tnp_vision/services/speech_input.dart';
 import 'package:tnp_vision/strings.dart';
 import 'package:tnp_vision/ui/ask_screen.dart';
+import 'package:tnp_vision/ui/effects.dart';
 import 'package:tnp_vision/ui/theme.dart';
 import 'package:tnp_vision/ui/widgets.dart';
 
@@ -33,6 +35,7 @@ void main() {
   late ReaderController controller;
   late FakeSpeechInput stt;
   late FakeMotion motion;
+  late CaptionedSpeaker captioned;
 
   Future<void> pumpApp(
     WidgetTester tester, {
@@ -53,7 +56,7 @@ void main() {
     bridge = FakeBridge();
     earcons = FakeEarcons();
     stt = FakeSpeechInput(ok: sttOk);
-    final captioned = CaptionedSpeaker(speaker);
+    captioned = CaptionedSpeaker(speaker);
     controller = ReaderController(api: () => api, speaker: captioned, earcons: earcons);
     final services = AppServices(
       controller: controller,
@@ -145,6 +148,37 @@ void main() {
       }
     });
 
+    test('UI-22: nền lấy màu từ trang sách vẫn đủ tối để chữ đạt 7:1', () {
+      for (var h = 0.0; h < 360; h += 15) {
+        final nen = deepen(HSVColor.fromAHSV(1, h, 0.82, 1).toColor()).computeLuminance();
+        for (final chu in [AppTheme.paper, AppTheme.soft, AppTheme.guide]) {
+          expect((chu.computeLuminance() + 0.05) / (nen + 0.05), greaterThan(7), reason: 'sắc $h, chữ $chu');
+        }
+      }
+      // Kính mờ trên trang giấy trắng tinh: lớp phủ đen 74%.
+      final kinh = Color.alphaBlend(const Color(0xBD000000), Colors.white).computeLuminance();
+      expect((AppTheme.soft.computeLuminance() + 0.05) / (kinh + 0.05), greaterThan(7));
+      expect((AppTheme.paper.computeLuminance() + 0.05) / (kinh + 0.05), greaterThan(7));
+    });
+
+    test('sắc chính của ảnh: bỏ qua mặt bàn gỗ, trang đen trắng thì dùng màu mặc định', () {
+      Uint8List anh(List<Color> mau) => Uint8List.fromList([
+        for (final c in mau) ...[(c.r * 255).round(), (c.g * 255).round(), (c.b * 255).round(), 255],
+      ]);
+      const go = Color(0xFF9A6B45), la = Color(0xFF3C8F4A);
+      expect(dominantHue(anh([...List.filled(80, go), ...List.filled(20, la)])), closeTo(135, 15));
+      expect(dominantHue(anh([...List.filled(50, Colors.white), ...List.filled(50, Colors.black)])), 228);
+    });
+
+    testWidgets('màn mở đầu không chặn chạm và tự biến mất', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: LaunchEye()));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(EyeMark), findsOneWidget);
+      expect(find.byType(LaunchEye).hitTestable(), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(EyeMark), findsNothing);
+    });
+
     testWidgets('máy tắt hiệu ứng chuyển động: con mắt đứng yên', (tester) async {
       Widget mat({required bool tat}) => MediaQuery(
         data: MediaQueryData(disableAnimations: tat),
@@ -230,6 +264,38 @@ void main() {
       expect(speaker.spoken.last, S.repeatSay);
       speaker.hold?.complete();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('chữ chạy theo giọng đọc: phần đã đọc màu vàng, phần sắp đọc màu trắng; các nút không xê dịch', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await captureOnce(tester);
+      final nut = tester.getRect(label(S.ask));
+      speaker.hold = Completer<void>();
+      await doubleTap(tester, label(S.repeat));
+      await tester.pump(const Duration(milliseconds: 400));
+      const cau = 'Trang có một lược đồ.';
+      captioned.reached(cau, 'Trang có'.length);
+      await tester.pump();
+      final chu = tester.widget<Text>(inReading(find.text(cau))).textSpan! as TextSpan;
+      expect((chu.children![0] as TextSpan).text, 'Trang có');
+      expect(chu.children![0].style?.color, isNull, reason: 'màu vàng lấy từ kiểu chữ của câu đang đọc');
+      expect(chu.children![1].style?.color, AppTheme.paper);
+      captioned.reached('câu cũ', 3);
+      expect(captioned.progress.value, 'Trang có'.length, reason: 'báo muộn của câu cũ thì bỏ qua');
+      expect(tester.getRect(label(S.ask)), nut);
+      speaker.hold?.complete();
+      speaker.hold = null;
+      await tester.pumpAndSettle();
+    });
+
+    test('phụ đề câu dài chạy theo giọng đọc', () {
+      expect(captionWindow('Câu ngắn.', 0), 'Câu ngắn.');
+      final dau = captionWindow(S.sttNetwork, 0), cuoi = captionWindow(S.sttNetwork, S.sttNetwork.length);
+      expect(S.sttNetwork, startsWith(dau.replaceAll('…', '')));
+      expect(S.sttNetwork, endsWith(cuoi));
+      expect(dau, isNot(cuoi));
     });
 
     testWidgets('trang có tóm tắt: đọc tóm tắt, nút trái thành "Nghe chi tiết", nghe xong trở lại "Đọc lại"', (
@@ -353,10 +419,11 @@ void main() {
       expect(speaker.spoken, contains(S.sttPrompt), reason: 'mời nói trước khi mở micro');
       expect(api.lastQuestion, FakeSpeechInput.macDinh);
       expect(api.lastAskImageId, 'b9b1d4985e464bbb');
-      expect(speaker.spoken.sublist(speaker.spoken.length - 2), [
-        'Trả lời.',
-        S.askFollowUp,
-      ], reason: 'câu trả lời đầu: nhắc cách hỏi tiếp ngay tại màn hình này');
+      expect(
+        speaker.spoken.sublist(speaker.spoken.length - 2),
+        ['Trả lời.', S.askFollowUp],
+        reason: 'câu trả lời đầu: nhắc cách hỏi tiếp ngay tại màn hình này',
+      );
       expect(inReading(find.textContaining('Trả lời.', findRichText: true)), findsOneWidget);
       expect(find.text(FakeSpeechInput.macDinh), findsOneWidget, reason: 'câu hỏi hiện thành bong bóng');
 
@@ -653,7 +720,7 @@ void main() {
       await doubleTap(tester, label(S.library));
       await tester.pumpAndSettle();
       expect(find.text(S.sampleBadge), findsOneWidget, reason: 'phải ghi rõ là bản mẫu');
-      expect(find.text('Sách A'), findsOneWidget);
+      expect(find.text('Sách A'), findsAtLeastNWidgets(1)); // tên bên cạnh bìa, và tên trên bìa
       await checkGuidelines(tester);
 
       await doubleTap(tester, label('Sách A'));
@@ -673,7 +740,7 @@ void main() {
 
       await doubleTap(tester, label(S.back));
       await tester.pumpAndSettle();
-      expect(find.text('Sách B'), findsOneWidget);
+      expect(find.text('Sách B'), findsAtLeastNWidgets(1));
       await doubleTap(tester, label(S.back));
       await tester.pumpAndSettle();
       expect(label(S.captureLabel), findsOneWidget);
