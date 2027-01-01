@@ -89,7 +89,9 @@ def describe_image(
     flagged = UNREADABLE_RE.match(text)
     if flagged:
         reason = re.sub(r"\s+", " ", text[flagged.end():]).strip() or (
-            "Ảnh chưa đủ rõ để đọc. Bạn chụp lại giúp mình nhé.")
+            "Ảnh chưa đủ rõ để đọc.")
+        if "chụp" not in reason.lower():  # model hay nêu lý do mà quên dặn cách chụp lại
+            reason = reason.rstrip(" .") + ". Bạn giữ máy thật yên, đủ sáng rồi chụp lại nhé."
         return DescriptionResult(image_id=image_id, image_sha256=sha, status="unreadable",
                                  summary_vi=reason, meta=meta)
     return DescriptionResult(

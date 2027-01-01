@@ -7,6 +7,7 @@ hướng dẫn chụp lại; lỗi phụ thuộc nội dung (chói che một ph�
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 from capture.quality import CaptureReport, Thresholds, check_image
@@ -17,7 +18,9 @@ from vlm.common import SUPPORTED_SUFFIXES, error_result
 from vlm.describer import describe_image
 
 DEFAULT_PROMPT = "b0g_v1"   # học liệu: trang sách, biểu đồ, bảng, sơ đồ, bản đồ
-EVERYDAY_PROMPT = "b0s_v1"  # đồ vật, người, màn hình, đường phố, cảnh vật
+EVERYDAY_PROMPT = "b0s_v2"  # đồ vật, người, màn hình, đường phố, cảnh vật
+# b0s_v2 trả "TRANG SÁCH" khi ảnh thật ra là trang sách nhiều tranh mà bước nhận loại bỏ sót (đo 01/01/2027: 3/38 trang).
+_BOOK_PAGE_RE = re.compile(r"\W*(?:TRANG SÁCH\b\W|(?i:trang sách)\W*$)")
 
 
 def describe_page(image_path: str | Path, *, gate: bool = True, thresholds: Thresholds = Thresholds(),
@@ -45,7 +48,9 @@ def describe_page(image_path: str | Path, *, gate: bool = True, thresholds: Thre
             shared = {k: kwargs[k] for k in ("model", "provider", "timeout", "post", "env") if k in kwargs}
             full = Path(full_image).expanduser() if full_image else path
             if classify_image(full, **shared) == EVERYDAY:
-                path, prompt_id = full, EVERYDAY_PROMPT
+                result = describe_image(full, prompt_id=EVERYDAY_PROMPT, image_id=image_id, **kwargs)
+                if not _BOOK_PAGE_RE.match((result.interpretation_vi or "") + "\n"):
+                    return result
     return describe_image(path, prompt_id=prompt_id, image_id=image_id, **kwargs)
 
 
