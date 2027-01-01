@@ -2,7 +2,7 @@
 
 Người phụ trách: Toàn. Mỗi bản phát hành phải qua hết các mục. Cột **Cách kiểm** cho biết mục nào máy tự kiểm (`flutter test`) và mục nào phải kiểm tay trên điện thoại thật.
 
-Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt. Cập nhật 31/12/2026 (bản 1.1.0, nhận giọng nói trên máy, lệnh nói): 128 test đạt. Cập nhật 01/01/2027 (bản 1.2.0, giao diện kiểu iOS, chữ chạy theo giọng đọc; hiệu ứng đứng yên khi máy tắt chuyển động; chữ trên kính và trên nền màu đạt 7:1): 135 test đạt.
+Trạng thái ghi theo bản giao diện mới ngày 18/11/2026 (nhánh `toan/frontend`): 62 test đạt. Cập nhật 29/11/2026 (nhánh `toan/tich-hop`, thêm hướng dẫn căn chỉnh và hỏi tiếp): 109 test đạt. Cập nhật 31/12/2026 (bản 1.1.0, nhận giọng nói trên máy, lệnh nói): 128 test đạt. Cập nhật 01/01/2027 (bản 1.2.0, giao diện kiểu iOS, chữ chạy theo giọng đọc; hiệu ứng đứng yên khi máy tắt chuyển động; chữ trên kính và trên nền màu đạt 7:1): 135 test đạt. Bản 1.2.1 cùng ngày (gọi thứ vừa chụp là "ảnh", cầm máy dựng đứng không nhắc mặt bàn): 139 test đạt.
 
 ## A. Máy tự kiểm — chạy `flutter test`
 

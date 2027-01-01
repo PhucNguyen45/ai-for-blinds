@@ -1,6 +1,6 @@
 # TNP Vision — app Android
 
-App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằng giọng tiếng Việt, hỏi thêm về trang, nghe sách đã số hóa. Người phụ trách: Toàn (Mảng C).
+App Flutter cho học sinh khiếm thị: chụp trang sách, đồ vật hay cảnh trước mặt, nghe mô tả bằng giọng tiếng Việt, hỏi thêm về ảnh, nghe sách đã số hóa. Người phụ trách: Toàn (Mảng C).
 
 **Hợp đồng dữ liệu:** theo hợp đồng đầu ra AI v0.1 của Phúc (`../ai/contract/`): `status`, `summary_vi`, `interpretation_vi`, `image_type`, `question_answering_ready`, lỗi ở `status="error"` + `error`. App nhận cả kết quả gốc lẫn khi backend bọc trong `{data, error}`. Đọc được cả API v1 của Nam (`../docs/API_v1.md`). Gọi máy chủ qua `POST /v1/describe`, `POST /v1/ask`, `GET /v1/library`, `GET /health`. Trên nhánh `toan/tich-hop` app chạy thông với backend `VLM_MODE=ai` gọi module AI của Phúc: xem [`../docs/TICH_HOP.md`](../docs/TICH_HOP.md) (gồm ba điểm nghĩa đã thống nhất: `partial` = bị cắt ngắn, cổng chất lượng ảnh, cờ `question_answering_ready`).
 
@@ -8,7 +8,7 @@ App Flutter cho học sinh khiếm thị: chụp trang sách, nghe mô tả bằ
 |---|---|---|---|---|---|
 | ![](docs/anh-giao-dien/1-man-hinh-chinh.png) | ![](docs/anh-giao-dien/3-dang-doc-trang.png) | ![](docs/anh-giao-dien/4-ket-qua.png) | ![](docs/anh-giao-dien/5-hoi.png) | ![](docs/anh-giao-dien/7-doc-sach.png) | ![](docs/anh-giao-dien/8-cai-dat.png) |
 
-Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (01/01/2027, bản 1.2.0; trang sách là hình vẽ, câu trả lời viết sẵn, không phải kết quả của mô hình). Đổi giao diện thì chạy lại lệnh này. Quay video chuyển động (không tiếng, cần ffmpeg): `QUAY_VIDEO=ra.mp4 flutter test tool/chup_anh_giao_dien.dart`.
+Ảnh sinh bằng `flutter test tool/chup_anh_giao_dien.dart` (01/01/2027, bản 1.2.1; trang sách là hình vẽ, câu trả lời viết sẵn, không phải kết quả của mô hình). Đổi giao diện thì chạy lại lệnh này. Quay video chuyển động (không tiếng, cần ffmpeg): `QUAY_VIDEO=ra.mp4 flutter test tool/chup_anh_giao_dien.dart`.
 
 ## Chạy thử nhanh nhất (không cần điện thoại, không cần máy chủ)
 
