@@ -1,0 +1,4 @@
+Ảnh này là gì? Chỉ trả lời một chữ số, không giải thích.
+1. Một trang sách, trang vở hoặc trang truyện chiếm gần hết ảnh, có tên bài, câu hỏi, bài thơ, đoạn văn hoặc phép tính để học, kể cả khi tranh vẽ chiếm phần lớn trang.
+2. Thứ khác: đồ vật, người, cảnh vật, tờ tiền, nhãn, bao bì, đồng hồ, bìa sách, bảng giá, biển hiệu, cửa hàng, màn hình, hoặc tranh vẽ không có chữ của bài.
+Không chắc thì trả lời 2.

@@ -69,23 +69,26 @@ def test_good_capture_reaches_vlm_and_gate_can_be_disabled(tmp_path):
 
 
 @pytest.mark.parametrize("tra_loi,prompt", [
-    ("3", "b0s_v3"), ("6.", "b0s_v3"), ("**7**", "b0s_v3"),
+    ("3", "b0s_v3"), ("**7**", "b0s_v3"),  # tiền, màn hình: không hỏi lại
+    (("6.", "2"), "b0s_v3"), (("4", "không rõ"), "b0s_v3"),
+    (("4", "1"), "b0g_v1"), (("5", "1."), "b0g_v1"),  # trang sách nhiều tranh bị gọi theo hình vẽ
     ("1", "b0g_v1"), ("2. Biểu đồ", "b0g_v1"), ("không rõ", "b0g_v1"), ("45", "b0g_v1"),  # không chắc thì như học liệu
 ])
 def test_image_kind_picks_prompt(tmp_path, tra_loi, prompt):
+    nhan_loai = (tra_loi,) if isinstance(tra_loi, str) else tra_loi
     seen = []
 
     def post(payload, api_key, base_url, timeout=None):
         seen.append(payload)
-        text = tra_loi if len(seen) == 1 else "Một cái cốc màu trắng đặt trên bàn."
+        text = nhan_loai[len(seen) - 1] if len(seen) <= len(nhan_loai) else "Một cái cốc màu trắng đặt trên bàn."
         return httpx.Response(200, json={"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
 
     r = describe_page(page(tmp_path), post=post, env=ENV)
-    assert len(seen) == 2 and seen[0]["max_tokens"] < 20
+    assert len(seen) == len(nhan_loai) + 1 and all(p["max_tokens"] < 20 for p in seen[:-1])
     assert r.status == "ok" and r.meta.prompt_id == prompt
 
 
-@pytest.mark.parametrize("loai,ten", [("1", "nho.png"), ("6", "to.png")])
+@pytest.mark.parametrize("loai,ten", [("1", "nho.png"), ("7", "to.png")])
 def test_everyday_photo_uses_full_image_and_study_page_uses_small(tmp_path, loai, ten):
     from vlm.client import file_to_data_url
     nho, to = page(tmp_path, "nho.png"), tmp_path / "to.png"
