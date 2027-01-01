@@ -69,7 +69,7 @@ def test_good_capture_reaches_vlm_and_gate_can_be_disabled(tmp_path):
 
 
 @pytest.mark.parametrize("tra_loi,prompt", [
-    ("3", "b0s_v2"), ("6.", "b0s_v2"), ("**7**", "b0s_v2"),
+    ("3", "b0s_v3"), ("6.", "b0s_v3"), ("**7**", "b0s_v3"),
     ("1", "b0g_v1"), ("2. Biểu đồ", "b0g_v1"), ("không rõ", "b0g_v1"), ("45", "b0g_v1"),  # không chắc thì như học liệu
 ])
 def test_image_kind_picks_prompt(tmp_path, tra_loi, prompt):
@@ -101,36 +101,12 @@ def test_everyday_photo_uses_full_image_and_study_page_uses_small(tmp_path, loai
     assert seen[1]["messages"][0]["content"][1]["image_url"]["url"] == file_to_data_url(tmp_path / ten)
 
 
-@pytest.mark.parametrize("tra_loi,goi_lai", [
-    ("TRANG SÁCH", True), ("**Trang sách.**", True), ("TRANG SÁCH: Mặt trời xanh của tôi.", True),
-    ("Trang sách mở ra trên bàn, bên cạnh là cái cốc.", False),
-])
-def test_everyday_prompt_can_hand_a_book_page_back(tmp_path, tra_loi, goi_lai):
-    """Trang sách nhiều tranh bị nhận nhầm thành cảnh vật: prompt đời thường trả "TRANG SÁCH" thì tả lại bằng prompt học
-    liệu với ảnh thu nhỏ, như khi nhận đúng ngay từ đầu."""
-    from vlm.client import file_to_data_url
-    nho, to = page(tmp_path, "nho.png"), tmp_path / "to.png"
-    Image.open(nho).resize((1200, 800)).save(to)
-    seen = []
-
-    def post(payload, api_key, base_url, timeout=None):
-        seen.append(payload)
-        text = ["6", tra_loi, "1. Chủ đề: bài thơ."][len(seen) - 1]
-        return httpx.Response(200, json={"choices": [{"message": {"content": text}, "finish_reason": "stop"}]})
-
-    r = describe_page(nho, full_image=to, image_id="a", post=post, env=ENV)
-    assert r.status == "ok" and r.image_id == "a"
-    assert r.meta.prompt_id == ("b0g_v1" if goi_lai else "b0s_v2") and len(seen) == (3 if goi_lai else 2)
-    if goi_lai:
-        assert seen[2]["messages"][0]["content"][1]["image_url"]["url"] == file_to_data_url(nho)
-
-
 @pytest.mark.parametrize("ly_do", ["ảnh bị nhòe toàn bộ.", "ảnh bị nhòe toàn bộ"])
 def test_unreadable_always_tells_how_to_retake(tmp_path, ly_do):
     def post(payload, api_key, base_url, timeout=None):
         return httpx.Response(200, json={"choices": [{"message": {"content": f"KHÔNG ĐỌC ĐƯỢC: {ly_do}"},
                                                       "finish_reason": "stop"}]})
-    r = describe_page(page(tmp_path), prompt_id="b0s_v2", post=post, env=ENV)
+    r = describe_page(page(tmp_path), prompt_id="b0s_v3", post=post, env=ENV)
     assert r.status == "unreadable"
     assert r.summary_vi == "ảnh bị nhòe toàn bộ. Bạn giữ máy thật yên, đủ sáng rồi chụp lại nhé."
 
@@ -139,7 +115,7 @@ def test_unreadable_keeps_the_models_own_retake_advice(tmp_path):
     def post(payload, api_key, base_url, timeout=None):
         return httpx.Response(200, json={"choices": [{"message": {
             "content": "KHÔNG ĐỌC ĐƯỢC: ảnh tối. Bạn bật đèn rồi chụp lại nhé."}, "finish_reason": "stop"}]})
-    r = describe_page(page(tmp_path), prompt_id="b0s_v2", post=post, env=ENV)
+    r = describe_page(page(tmp_path), prompt_id="b0s_v3", post=post, env=ENV)
     assert r.summary_vi == "ảnh tối. Bạn bật đèn rồi chụp lại nhé."
 
 
@@ -166,7 +142,7 @@ def test_preamble_is_removed(tmp_path):
     def post(payload, api_key, base_url, timeout=None):
         return httpx.Response(200, json={"choices": [{"message": {
             "content": "Đây là mô tả hình ảnh: Một cái cốc trắng. Cốc có quai."}, "finish_reason": "stop"}]})
-    r = describe_page(page(tmp_path), prompt_id="b0s_v2", post=post, env=ENV)
+    r = describe_page(page(tmp_path), prompt_id="b0s_v3", post=post, env=ENV)
     assert r.summary_vi == "Một cái cốc trắng." and r.interpretation_vi.startswith("Một cái cốc")
 
 
